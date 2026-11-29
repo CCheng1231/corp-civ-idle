@@ -61,7 +61,14 @@ import {
 } from "../game/jobs";
 import { postingsForLocationId } from "../game/jobCatalog";
 import { jobSiteAtCoord } from "../game/jobSites";
+import {
+  isPoliceAuraTimerActive,
+  POLICE_PRECINCT_CHARGES_TO_FILL,
+  POLICE_STATION_LOCATION_ID,
+} from "../game/policePrecinct";
+import { formatTimerRemaining } from "../game/timers";
 import { jobWorkDurationSec } from "../game/secretaryEffects";
+import { formatTimerRemainingCompact } from "../game/timers";
 import type {
   AxialCoord,
   CommercialLotId,
@@ -122,6 +129,72 @@ type MapContractSite =
   | { mode: "major-hub"; majorHubId: MajorHubId }
   | { mode: "commercial"; commercialLotId: CommercialLotId }
   | { mode: "location"; locationId: string };
+
+function PolicePrecinctDrawerSection({
+  state,
+  dispatch,
+}: {
+  state: GameState;
+  dispatch: Dispatch<GameAction>;
+}) {
+  const now = Date.now();
+  const auraActive = isPoliceAuraTimerActive(state, now);
+  const charges = Math.min(
+    state.policePrecinctCharges ?? 0,
+    POLICE_PRECINCT_CHARGES_TO_FILL,
+  );
+  const showAuraOnMap = state.settings.showPoliceAuraOnMap !== false;
+
+  return (
+    <section className="map-police-precinct-block" aria-label="Police precinct">
+      <h4 className="map-police-precinct-heading">Precinct security</h4>
+      <div className="map-police-precinct-meter" aria-hidden>
+        {Array.from({ length: POLICE_PRECINCT_CHARGES_TO_FILL }, (_, i) => (
+          <span
+            key={i}
+            className={`map-police-precinct-meter-seg${
+              i < charges ? " is-filled" : ""
+            }`}
+          />
+        ))}
+      </div>
+      {auraActive ? (
+        <>
+          <p className="map-police-precinct-status">
+            Active ·{" "}
+            {formatTimerRemaining(
+              state,
+              state.policeAuraExpiresAt ?? now,
+              now,
+            )}
+          </p>
+          <p className="muted map-police-precinct-copy">
+            Jobs within range need no security until the timer ends.
+          </p>
+          <label className="map-police-precinct-toggle">
+            <input
+              type="checkbox"
+              checked={showAuraOnMap}
+              onChange={(event) =>
+                dispatch({
+                  type: "UPDATE_SETTINGS",
+                  settings: { showPoliceAuraOnMap: event.target.checked },
+                })
+              }
+            />
+            <span>Show precinct aura on map</span>
+          </label>
+        </>
+      ) : (
+        <p className="muted map-police-precinct-copy">
+          Each completed posting here adds one charge.{" "}
+          {POLICE_PRECINCT_CHARGES_TO_FILL} charges activate 24 hours of shared
+          precinct coverage.
+        </p>
+      )}
+    </section>
+  );
+}
 
 function MapLandmarkSiteDrawerSection({
   instance,
@@ -403,7 +476,7 @@ function HexContractsSection({
   coachSendPostingId = null,
   coachContractsHighlight = false,
 }: {
-  gameState: Pick<GameState, "chiefOfStaffId" | "secretaryProgress">;
+  gameState: GameState;
   coord: AxialCoord;
   postings: JobPosting[];
   isEngaged: (postingId: string) => boolean;
@@ -509,7 +582,13 @@ function HexContractsSection({
                                 postingId={posting.id}
                                 band={band}
                               />{" "}
-                              · ${formatNumber(jobPayoutPerHour(posting))}/hr
+                              · ${formatNumber(jobPayoutPerHour(posting))}/hr ·
+                              Exp{" "}
+                              {formatTimerRemainingCompact(
+                                gameState,
+                                posting.expiresAt,
+                                now,
+                              )}
                             </span>
                             {jobCompletionSupplyBonus(def) > 0 ? (
                               <span className="map-hex-job-supply-on-complete">
@@ -1256,15 +1335,20 @@ export const MapHexDrawer = forwardRef<HTMLElement, MapHexDrawerProps>(
         ) : null}
 
         {contractSite?.mode === "location" ? (
-          <JobSiteContractsSection
-            state={state}
-            dispatch={dispatch}
-            locationId={contractSite.locationId}
-            coord={coord}
-            highlightPostingId={highlightPostingId}
-            coachSendPostingId={coachSendPostingId}
-            coachContractsHighlight={coachContractsHighlight}
-          />
+          <>
+            {contractSite.locationId === POLICE_STATION_LOCATION_ID ? (
+              <PolicePrecinctDrawerSection state={state} dispatch={dispatch} />
+            ) : null}
+            <JobSiteContractsSection
+              state={state}
+              dispatch={dispatch}
+              locationId={contractSite.locationId}
+              coord={coord}
+              highlightPostingId={highlightPostingId}
+              coachSendPostingId={coachSendPostingId}
+              coachContractsHighlight={coachContractsHighlight}
+            />
+          </>
         ) : null}
 
         {contractSite?.mode === "major-hub" ? (

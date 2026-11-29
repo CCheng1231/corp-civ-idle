@@ -566,14 +566,22 @@ function migrateStructureLevels(parsed: LegacySave): GameState["structureLevelsB
   return base;
 }
 
+function foldLegacyNightWatchman(roster: UnitRoster): UnitRoster {
+  const legacy = (roster as Record<string, number>).night_watchman ?? 0;
+  if (legacy <= 0) return roster;
+  const next = { ...roster, mall_cop: (roster.mall_cop ?? 0) + legacy };
+  delete (next as Record<string, number>).night_watchman;
+  return next;
+}
+
 function normalizeUnitRoster(raw: unknown): UnitRoster {
   if (isLegacyCategoryRoster(raw)) {
-    return migrateLegacyCategoryRoster(raw);
+    return foldLegacyNightWatchman(migrateLegacyCategoryRoster(raw));
   }
-  return {
+  return foldLegacyNightWatchman({
     ...emptyUnitRoster(),
     ...(raw as Partial<UnitRoster>),
-  };
+  });
 }
 
 function migrateContractors(parsed: LegacySave): ContractorsByLocation {
@@ -618,6 +626,7 @@ function migrateUnitId(
   fallbackCategory?: ContractorCategoryId,
 ): UnitId {
   if (typeof raw === "string") {
+    if (raw === "night_watchman") return "mall_cop";
     if (UNIT_IDS.includes(raw as UnitId)) return raw as UnitId;
     if (
       raw === "farming" ||
@@ -641,10 +650,17 @@ function migrateEngagementRow(engagement: JobEngagement): JobEngagement {
     }
   }
   const phase = engagement.phase ?? "working";
+  const crewRaw = { ...engagement.crewAssigned } as Record<string, number>;
+  const legacyWatch = crewRaw.night_watchman ?? 0;
+  if (legacyWatch > 0) {
+    crewRaw.mall_cop = (crewRaw.mall_cop ?? 0) + legacyWatch;
+    delete crewRaw.night_watchman;
+  }
   return {
     ...engagement,
     endsAt,
     phase,
+    crewAssigned: crewRaw as JobEngagement["crewAssigned"],
     travelStartedAt: engagement.travelStartedAt ?? null,
     travelArrivesAt: engagement.travelArrivesAt ?? null,
     shiftPaid: engagement.shiftPaid ?? false,
@@ -890,6 +906,8 @@ function normalizeSave(
         const m = parseMapZ1MajorHubMarkers(parsed.settings?.mapZ1MajorHubMarkers);
         return m.length > 0 ? m : undefined;
       })(),
+      mapDevPreviewPoliceAura:
+        parsed.settings?.mapDevPreviewPoliceAura === true ? true : undefined,
       mapDevHexEdit:
         parsed.settings?.mapDevHexEdit === true ? true : undefined,
       mapDevHexEditMode:
@@ -987,6 +1005,8 @@ function normalizeSave(
       ),
       mapShowWorldLandmarkArt:
         parsed.settings?.mapShowWorldLandmarkArt === false ? false : undefined,
+      showPoliceAuraOnMap:
+        parsed.settings?.showPoliceAuraOnMap === false ? false : undefined,
       unitPortraitSkins:
         parsed.settings?.unitPortraitSkins &&
         typeof parsed.settings.unitPortraitSkins === "object"

@@ -160,7 +160,6 @@ export function missionIntelBonus(assignment: UnitAssignment): number {
 
 const DEFENSE_WEIGHT: Partial<Record<UnitId, number>> = {
   mall_cop: 3,
-  night_watchman: 4,
   ex_bouncer: 8,
   corporate_security: 6,
 };

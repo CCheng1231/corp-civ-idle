@@ -789,6 +789,8 @@ export function createInitialState(now = Date.now()): GameState {
     researchFocusResearchId: null,
     logbookHighlightEntryId: null,
     jobFocusPostingId: null,
+    policePrecinctCharges: 0,
+    policeAuraExpiresAt: null,
     settings: {
       masterVolume: 0.1,
       musicMuted: false,

@@ -38,15 +38,40 @@ export function hexPolygonPoints(
   cy: number,
   size: number = HEX_RADIUS,
 ): string {
-  const points: string[] = [];
+  return hexVertexPixels(cx, cy, size)
+    .map((p) => `${p.x},${p.y}`)
+    .join(" ");
+}
+
+/** Pointy-top hex vertices — edge i is between vertex i and (i + 1) % 6. */
+export function hexVertexPixels(
+  cx: number,
+  cy: number,
+  size: number = HEX_RADIUS,
+): { x: number; y: number }[] {
+  const pts: { x: number; y: number }[] = [];
   for (let i = 0; i < 6; i += 1) {
     const angle = (Math.PI / 180) * (60 * i - 30);
-    points.push(
-      `${cx + size * Math.cos(angle)},${cy + size * Math.sin(angle)}`,
-    );
+    pts.push({
+      x: cx + size * Math.cos(angle),
+      y: cy + size * Math.sin(angle),
+    });
   }
-  return points.join(" ");
+  return pts;
 }
+
+/**
+ * Neighbor across pointy-top edge i (vertices i → i+1).
+ * Edge 0 faces east (midpoint angle 0°).
+ */
+export const AXIAL_NEIGHBOR_DIRS: AxialCoord[] = [
+  { q: 1, r: 0 },
+  { q: 0, r: 1 },
+  { q: -1, r: 1 },
+  { q: -1, r: 0 },
+  { q: 0, r: -1 },
+  { q: 1, r: -1 },
+];
 
 export function generateHexagonMap(radius: number = MAP_RADIUS): AxialCoord[] {
   const cells: AxialCoord[] = [];

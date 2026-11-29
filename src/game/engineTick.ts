@@ -8,6 +8,7 @@ import {
 } from "./jobs";
 import { processJobSiteSlots } from "./jobSlots";
 import { isOnlineMode } from "../multiplayer/playerHq";
+import { reconcilePolicePrecinctState } from "./policePrecinct";
 import {
   ownedOfficeIds
 } from "./branchSites";
@@ -220,8 +221,8 @@ function runJobSimulation(
   now: number,
   notify = true,
 ): GameState {
-  let next = state;
-  if (!isOnlineMode(state)) {
+  let next = reconcilePolicePrecinctState(state, now);
+  if (!isOnlineMode(next)) {
     next = processJobSiteSlots(next, now);
   }
   const processed = processJobEngagements(next, now, notify);

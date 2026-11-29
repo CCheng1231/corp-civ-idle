@@ -280,7 +280,6 @@ export type UnitId =
   | "office_clerk"
   | "call_center_veteran"
   | "mall_cop"
-  | "night_watchman"
   | "ex_bouncer"
   | "corporate_security"
   | "internet_surfer"
@@ -578,6 +577,10 @@ export interface GameState {
   logbookFilterId: string;
   /** Government Program — tutorial, executive path, calendar (private save). */
   govProgram: GovProgramState;
+  /** Offline: shared precinct charge toward police aura (0–5). Online: mirrored from WorldMeta. */
+  policePrecinctCharges?: number;
+  /** Offline/online mirror: wall-clock end of precinct security waiver. */
+  policeAuraExpiresAt?: number | null;
   lastTickAt: number;
   /** Monotonic counter — queue/build actions bump this so tick-only saves cannot clobber them. */
   persistRevision?: number;
@@ -670,6 +673,8 @@ export interface GameSettings {
   >;
   /** Player map: show canon world landmark art (Gov, hubs). Per-account only — does not affect other players. Default on. */
   mapShowWorldLandmarkArt?: boolean;
+  /** Player map: hex wash for active police precinct aura. Visual only; default on. */
+  showPoliceAuraOnMap?: boolean;
   /** Per-unit portrait skin id (Secretary -> Roster -> Unit skins). */
   unitPortraitSkins?: Partial<Record<UnitId, string>>;
   /** Z1 pass-1 raster: locked v5 (ship) or engine-aligned v6 draft (try). */
@@ -695,6 +700,8 @@ export interface GameSettings {
   /** Dev: click map to place six major hub target positions (content pixels). */
   mapZ1PlaceMajorHubs?: boolean;
   mapZ1MajorHubMarkers?: Array<{ x: number; y: number }>;
+  /** Dev: show police precinct aura wash on the map (no live meter required). */
+  mapDevPreviewPoliceAura?: boolean;
   /** Dev: click/drag hex layout against Z1 bake. */
   mapDevHexEdit?: boolean;
   /** Dev: add hex cells outside the default MAP_RADIUS patch. */
@@ -1129,4 +1136,9 @@ export type GameAction =
   | { type: "SET_ONLINE_SAVE_SESSION"; sessionId: string | undefined }
   | { type: "ONLINE_HANDLE_COMPLETED_POSTING"; postingId: string; now: number }
   | { type: "MARK_POSTING_PAYOUT_DONE"; postingId: string }
-  | { type: "CLEAR_PENDING_SYNC"; engagementId: string; hours: number };
+  | { type: "CLEAR_PENDING_SYNC"; engagementId: string; hours: number }
+  | {
+      type: "SYNC_POLICE_PRECINCT";
+      policePrecinctCharges: number;
+      policeAuraExpiresAt: number | null;
+    };

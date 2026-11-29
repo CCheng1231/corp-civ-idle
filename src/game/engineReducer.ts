@@ -1352,6 +1352,25 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
         onlineSaveSessionId: action.sessionId
 };
 
+    case "SYNC_POLICE_PRECINCT": {
+      const charges = Math.max(0, Math.floor(action.policePrecinctCharges));
+      const aura =
+        action.policeAuraExpiresAt == null || action.policeAuraExpiresAt <= 0
+          ? null
+          : action.policeAuraExpiresAt;
+      if (
+        state.policePrecinctCharges === charges &&
+        (state.policeAuraExpiresAt ?? null) === aura
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        policePrecinctCharges: charges,
+        policeAuraExpiresAt: aura,
+      };
+    }
+
     case "ONLINE_HANDLE_COMPLETED_POSTING":
       return handleOnlinePostingCompleted(
         state,

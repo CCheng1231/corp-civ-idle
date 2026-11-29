@@ -13,7 +13,11 @@ import { MAP_REGION_SEED } from "../game/mapWorld";
 import type { JobPosting } from "../game/types";
 import { parseJobPosting } from "./companySave";
 import { getDb } from "./firebase";
-import type { OnlineSession } from "./types";
+import {
+  nextPolicePrecinctAfterPostingComplete,
+  postingCompletesAtPoliceStation,
+} from "../game/policePrecinct";
+import type { OnlineSession, WorldMeta } from "./types";
 import {
   ensureCanonSharedJobSlots,
   scheduleSharedSlotRespawn,
@@ -84,11 +88,37 @@ export async function flushPostingWorkDelta(
       unitHoursCompleted: posting.unitHoursCompleted + effective,
       contributors,
     };
+    const now = Date.now();
     if (next.unitHoursCompleted >= def.unitHoursTotal) {
       next.status = "completed";
     }
     tx.set(postingRef, next);
-    return next;
+
+    if (
+      next.status === "completed" &&
+      postingCompletesAtPoliceStation(next, def)
+    ) {
+      const metaSnapshot = await tx.get(metaRef(session.worldId));
+      const meta = metaSnapshot.exists()
+        ? (metaSnapshot.data() as WorldMeta)
+        : undefined;
+      const delta = nextPolicePrecinctAfterPostingComplete(
+        meta?.policePrecinctCharges,
+        meta?.policeAuraExpiresAt ?? undefined,
+        now,
+      );
+      if (delta.kind === "increment") {
+        const patch: Partial<WorldMeta> = {
+          policePrecinctCharges: delta.charges,
+        };
+        if (delta.auraExpiresAt != null) {
+          patch.policeAuraExpiresAt = delta.auraExpiresAt;
+        }
+        tx.set(metaRef(session.worldId), patch, { merge: true });
+      }
+    }
+
+  return next;
   });
 }
 
@@ -113,6 +143,8 @@ export async function resetSharedWorld(
       mapRegionSeed: MAP_REGION_SEED,
       jobPostingsInitialized: false,
       createdAt: Date.now(),
+      policePrecinctCharges: 0,
+      policeAuraExpiresAt: null,
     },
     { merge: true },
   );

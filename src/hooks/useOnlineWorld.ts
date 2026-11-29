@@ -552,6 +552,13 @@ export function useOnlineWorld({
         if (!bootstrapCompleteRef.current) return;
 
         const meta = snap.exists() ? (snap.data() as WorldMeta) : undefined;
+        if (meta) {
+          dispatch({
+            type: "SYNC_POLICE_PRECINCT",
+            policePrecinctCharges: meta.policePrecinctCharges ?? 0,
+            policeAuraExpiresAt: meta.policeAuraExpiresAt ?? null,
+          });
+        }
         const resetAt = playerResetTimestamp(meta, session.accountId);
         const expectedSessionId = playerSaveSessionId(meta, session.accountId);
         if (resetAt <= lastAckResetAtRef.current) return;

@@ -31,6 +31,10 @@ import {
 import { jobTravelHexesToCoord } from "../game/mapTravel";
 import { formatTimerRemaining } from "../game/timers";
 import { totalAssigned } from "../game/unitEffects";
+import {
+  assessJobSecurity,
+  formatJobSecurityEngageNote,
+} from "../game/jobSecurity";
 import type {
   CompletionBand,
   GameAction,
@@ -161,7 +165,15 @@ export function JobPostingCard({
 
   const showPayNote =
     unitCount > 0 && actualPerHour + 0.05 < expectedPerHour;
-  const engageNote = showPayNote ? JOB_ENGAGE_CAPPED_SHIFT_HINT : null;
+  const securityNote = formatJobSecurityEngageNote(
+    assessJobSecurity(state, assignment, posting, def, Date.now()),
+  );
+  const engageNoteParts = [
+    showPayNote ? JOB_ENGAGE_CAPPED_SHIFT_HINT : null,
+    securityNote,
+  ].filter(Boolean);
+  const engageNote =
+    engageNoteParts.length > 0 ? engageNoteParts.join(" ") : null;
 
   const completionParts: string[] = [];
   if (completionSupply > 0) {

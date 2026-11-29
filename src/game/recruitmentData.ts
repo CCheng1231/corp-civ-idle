@@ -74,18 +74,6 @@ export const RECRUITMENT_UNITS: RecruitmentUnitDefinition[] = [
     "proposedRole": "-5% minor incident chance (future event system). +3% espionage defense per unit."
   },
   {
-    "id": "night_watchman",
-    "name": "Night Watchman",
-    "category": "defense",
-    "tier": 1,
-    "cost": {
-      "cash": 95,
-      "supply": 6
-    },
-    "detail": "Good at passive guarding, low upkeep",
-    "proposedRole": "Passive office guard: +4% espionage defense without assignment. Lower upkeep profile."
-  },
-  {
     "id": "ex_bouncer",
     "name": "Ex-bouncer",
     "category": "defense",

@@ -26,6 +26,15 @@ import {
 import { grantTeamLeadJobExp } from "./secretaryExp";
 import { hiddenTotalCash, jobDefinitionForEngagement, resolveJobDefinition } from "./jobCatalog";
 import { closeSlotAfterPostingEnd } from "./jobSlots";
+import {
+  assessJobSecurity,
+  distributeQuitAcrossCrew,
+  formatQuitImpactLines,
+  subtractQuitAssignment,
+} from "./jobSecurity";
+import {
+  applyOfflinePolicePostingCharge,
+} from "./policePrecinct";
 
 function contributorShare(
   contributors: JobPosting["contributors"],
@@ -168,6 +177,39 @@ function travelHasArrived(
 ): boolean {
   if (engagement.travelArrivesAt == null) return false;
   return timerHasElapsed(now, engagement.travelArrivesAt, state);
+}
+
+function applySecurityAttritionForEngagement(
+  state: GameState,
+  engagementId: string,
+  now: number,
+): { state: GameState; quitImpacts: string[] } {
+  const next = structuredClone(state);
+  const idx = next.jobEngagements.findIndex((e) => e.id === engagementId);
+  if (idx < 0) return { state, quitImpacts: [] };
+  const engagement = next.jobEngagements[idx];
+  const posting = next.jobPostings.find((p) => p.id === engagement.postingId);
+  const def = jobDefinitionForEngagement(next, engagement);
+  const assessment = assessJobSecurity(
+    next,
+    engagement.crewAssigned,
+    posting,
+    def,
+    now,
+  );
+  if (assessment.protected || assessment.quitCount <= 0) {
+    return { state: next, quitImpacts: [] };
+  }
+  const quitByUnit = distributeQuitAcrossCrew(
+    engagement.crewAssigned,
+    assessment.quitCount,
+  );
+  const survivors = subtractQuitAssignment(engagement.crewAssigned, quitByUnit);
+  next.jobEngagements[idx] = { ...engagement, crewAssigned: survivors };
+  return {
+    state: next,
+    quitImpacts: formatQuitImpactLines(quitByUnit),
+  };
 }
 
 function beginReturnTravel(
@@ -373,10 +415,19 @@ function finalizeCompletedPosting(
         earnedSoFar: 0,
       };
     }
+    const attrition = applySecurityAttritionForEngagement(
+      next,
+      engagement.id,
+      now,
+    );
+    next = attrition.state;
+    const crewAfterAttrition =
+      next.jobEngagements.find((e) => e.id === engagement.id)?.crewAssigned ??
+      engagement.crewAssigned;
     next = logUnitsReturned(
       next,
       {
-        engagement,
+        engagement: { ...engagement, crewAssigned: crewAfterAttrition },
         def,
         gained: jobPayoutGained(cashPayout, resourceExtras),
         category: "job_complete",
@@ -384,6 +435,7 @@ function finalizeCompletedPosting(
         impacts: [
           `Completion bonus included (${Math.round(def.bonusPercent * 100)}% of job total)`,
           "Posting closed — crew heading home",
+          ...attrition.quitImpacts,
         ],
       },
       now,
@@ -397,6 +449,9 @@ function finalizeCompletedPosting(
   }
 
   next.completedProjects += 1;
+  if (!isOnlineMode(next)) {
+    next = applyOfflinePolicePostingCharge(next, posting, def, now);
+  }
   if (
     !isOnlineMode(next) &&
     posting.locationId != null &&
@@ -607,15 +662,28 @@ function settleShiftEndedEngagement(
   const gained = jobPayoutGained(payout);
   next.resources.cash += payout;
   next.jobEngagements[idx] = { ...current, earnedSoFar: 0 };
+  const attrition = applySecurityAttritionForEngagement(
+    next,
+    engagementId,
+    now,
+  );
+  next = attrition.state;
+  const crewAfterAttrition =
+    next.jobEngagements.find((e) => e.id === engagementId)?.crewAssigned ??
+    current.crewAssigned;
   next = logUnitsReturned(
     next,
     {
-      engagement: current,
+      engagement: { ...current, crewAssigned: crewAfterAttrition },
       def,
       gained,
       category: "job_complete",
       summary: `Shift complete: ${def.title}`,
-      impacts: ["Full shift payout", "Crew heading home"],
+      impacts: [
+        "Full shift payout",
+        "Crew heading home",
+        ...attrition.quitImpacts,
+      ],
     },
     now,
   );
@@ -623,7 +691,7 @@ function settleShiftEndedEngagement(
     next = grantTeamLeadJobExp(
       next,
       current.teamLeadSecretaryId,
-      current.crewAssigned,
+      crewAfterAttrition,
       now,
     );
   }
@@ -655,10 +723,19 @@ export function settleCancelledEngagement(
   const gained = jobPayoutGained(payout);
   next.resources.cash += payout;
   next.jobEngagements[idx] = { ...current, earnedSoFar: 0 };
+  const attrition = applySecurityAttritionForEngagement(
+    next,
+    engagementId,
+    now,
+  );
+  next = attrition.state;
+  const crewAfterAttrition =
+    next.jobEngagements.find((e) => e.id === engagementId)?.crewAssigned ??
+    current.crewAssigned;
   next = logUnitsReturned(
     next,
     {
-      engagement: current,
+      engagement: { ...current, crewAssigned: crewAfterAttrition },
       def,
       gained,
       category: "job_cancel",
@@ -666,7 +743,11 @@ export function settleCancelledEngagement(
         reason === "posting_expired"
           ? `Withdrawn from ${def.title} (posting expired)`
           : `Withdrawn from ${def.title} (early)`,
-      impacts: ["Paid 50% of earned shift pay", "Crew heading home"],
+      impacts: [
+        "Paid 50% of earned shift pay",
+        "Crew heading home",
+        ...attrition.quitImpacts,
+      ],
     },
     now,
   );

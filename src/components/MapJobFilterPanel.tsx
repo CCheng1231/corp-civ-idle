@@ -18,6 +18,7 @@ import {
   jobSiteLabelForPosting,
   jobSiteRegionForPosting,
 } from "../game/mapWorld";
+import { formatTimerRemainingCompact } from "../game/timers";
 import type { GameState, JobPosting } from "../game/types";
 
 interface MapJobFilterPanelProps {
@@ -46,6 +47,7 @@ export function MapJobFilterPanel({
   coachPostingId = null,
 }: MapJobFilterPanelProps) {
   const options = jobBoardFilterOptions();
+  const now = Date.now();
   const allOpen = openJobPostings(state);
   const visible = useMemo(() => {
     const filtered = filterAndSortJobPostings(allOpen, filters, "expires_soon");
@@ -280,7 +282,12 @@ export function MapJobFilterPanel({
                           </span>
                           <span className="map-job-filter-row-meta-payout">
                             T{def.tier} · ${formatNumber(payout)}/hr ·{" "}
-                            {distanceHx} Hx
+                            {distanceHx} Hx · Exp{" "}
+                            {formatTimerRemainingCompact(
+                              state,
+                              posting.expiresAt,
+                              now,
+                            )}
                           </span>
                         </span>
                       </span>

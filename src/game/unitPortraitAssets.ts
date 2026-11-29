@@ -24,11 +24,6 @@ import mallV2 from "../assets/reference/unit-portraits/defense/defense-mall-cop-
 import mallV3 from "../assets/reference/unit-portraits/defense/defense-mall-cop-v3-keys-dark.png";
 import mallV4 from "../assets/reference/unit-portraits/defense/defense-mall-cop-v4-kiosk-chroma.png";
 
-import watchV1 from "../assets/reference/unit-portraits/defense/defense-night-watch-v1-graveyard-dark.png";
-import watchV2 from "../assets/reference/unit-portraits/defense/defense-night-watch-v2-flashlight-chroma.png";
-import watchV3 from "../assets/reference/unit-portraits/defense/defense-night-watch-v3-desk-dark.png";
-import watchV4 from "../assets/reference/unit-portraits/defense/defense-night-watch-v4-coffee-chroma.png";
-
 import bounceV1 from "../assets/reference/unit-portraits/defense/defense-ex-bouncer-v1-intimidate-dark.png";
 import bounceV2 from "../assets/reference/unit-portraits/defense/defense-ex-bouncer-v2-vip-chroma.png";
 import bounceV4 from "../assets/reference/unit-portraits/defense/defense-ex-bouncer-v4-gloves-chroma.png";
@@ -122,12 +117,6 @@ export const UNIT_PORTRAIT_SKINS: Partial<
     { id: "p2-v2", label: "P2-V2 · Food Court Map", src: mallV2 },
     { id: "p2d-v3", label: "P2d-V3 · Bucket Hat Scanner", src: mallV3 },
   ],
-  night_watchman: [
-    { id: "p1-v2", label: "P1-KEEP · Spotlight Onigiri", src: watchV2 },
-    { id: "p2b-v1", label: "P2b-V1 · Tired Beanie", src: watchV1 },
-    { id: "p2b-v3", label: "P2b-V3 · Desk Clipboard", src: watchV3 },
-    { id: "p2b-v4", label: "P2b-V4 · Flood Lamp", src: watchV4 },
-  ],
   ex_bouncer: [
     { id: "p2f-v1", label: "P2f-V1 · Aviators · Rope Loop", src: bounceV1 },
     { id: "p2-v2", label: "P2-V2 · Scanner Wand", src: bounceV2 },
@@ -202,7 +191,6 @@ export const DEFAULT_UNIT_PORTRAIT_SKIN_ID: Partial<Record<UnitId, string>> = {
   office_clerk: "p2-v1",
   call_center_veteran: "p2-v1",
   mall_cop: "p1-v4",
-  night_watchman: "p1-v2",
   ex_bouncer: "p2f-v1",
   corporate_security: "p2c-v3",
   internet_surfer: "p1-v2",

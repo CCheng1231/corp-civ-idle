@@ -137,6 +137,16 @@ export function WorldMapDevToolbar({
       <label className="world-map-z1-align-toggle">
         <input
           type="checkbox"
+          checked={settings.mapDevPreviewPoliceAura === true}
+          onChange={(e) =>
+            patch({ mapDevPreviewPoliceAura: e.target.checked })
+          }
+        />
+        Preview precinct aura
+      </label>
+      <label className="world-map-z1-align-toggle">
+        <input
+          type="checkbox"
           checked={hexEdit}
           onChange={(e) => patch({ mapDevHexEdit: e.target.checked })}
         />

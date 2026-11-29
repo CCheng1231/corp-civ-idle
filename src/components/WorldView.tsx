@@ -164,6 +164,8 @@ import {
 } from "../game/mapDevLayout";
 import { isMapDevLandmarkKeyLocked } from "../game/mapLayoutLock";
 import type { OnlineSession } from "../multiplayer/types";
+import { isPoliceAuraTimerActive } from "../game/policePrecinct";
+import { PolicePrecinctMapOverlay } from "./PolicePrecinctMapOverlay";
 
 interface WorldViewProps {
   state: GameState;
@@ -1904,6 +1906,12 @@ export function WorldView({ state, dispatch, session }: WorldViewProps) {
                   </g>
                 );
               })}
+
+              {!isDev ||
+              state.settings.mapDevPreviewPoliceAura ||
+              isPoliceAuraTimerActive(state, now) ? (
+                <PolicePrecinctMapOverlay state={state} now={now} />
+              ) : null}
 
               {!isDev ? null : (
                 <MapLandmarkArtLayer

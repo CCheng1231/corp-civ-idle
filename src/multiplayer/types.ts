@@ -49,6 +49,10 @@ export interface WorldMeta {
       { leaseId: string; lastSeenAt: number; claimGeneration?: number }
     >
   >;
+  /** Shared precinct meter — fills toward 24h police aura. */
+  policePrecinctCharges?: number;
+  /** Shared wall-clock end of precinct security waiver. */
+  policeAuraExpiresAt?: number | null;
 }
 
 export interface SharedJobSnapshot {
