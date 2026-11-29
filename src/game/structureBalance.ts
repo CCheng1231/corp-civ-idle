@@ -17,8 +17,6 @@ import { REP_GREP_CAP_WITHOUT_COMPANY_STATUE } from "./phaseA";
 import {
   chiefStructureBuildCostMult,
   chiefStructureBuildTimeMult,
-  onSiteStructureBuildCostMultAtOffice,
-  onSiteStructureBuildTimeMultAtOffice,
 } from "./secretaryEffects";
 
 export function structureOfficeIds(
@@ -312,8 +310,6 @@ export function recomputeProductionRates(state: {
   researchLevels?: GameState["researchLevels"];
   /** Per-site multiplier on structure passives (region site bonus). */
   siteRateBonusByOffice?: Partial<Record<OfficeLocationId, number>>;
-  /** Secretary on-site REP skill at each owned office (reputation line only). */
-  onSiteReputationMultByOffice?: Partial<Record<OfficeLocationId, number>>;
 }): ProductionRates {
   const rates: ProductionRates = {
     cash: 0,
@@ -337,12 +333,8 @@ export function recomputeProductionRates(state: {
       siteRates,
     );
     const siteMult = 1 + (state.siteRateBonusByOffice?.[officeId] ?? 0);
-    const repMult =
-      state.onSiteReputationMultByOffice?.[officeId] ?? 1;
     for (const key of Object.keys(rates) as (keyof ProductionRates)[]) {
-      const siteValue = siteRates[key] * siteMult;
-      rates[key] +=
-        key === "reputation" ? siteValue * repMult : siteValue;
+      rates[key] += siteRates[key] * siteMult;
     }
   }
   return rates;
@@ -496,18 +488,14 @@ export function buildTimeMsForQueueJob(
     targetLevelForStructureQueueJob(state, officeId, queueIndex);
   const base = structureBuildTimeMs(job.structureId, targetLevel);
   const chiefMult = chiefStructureBuildTimeMult(state);
-  const onSiteMult = onSiteStructureBuildTimeMultAtOffice(state, officeId);
-  return Math.max(1000, Math.round(base * chiefMult * onSiteMult));
+  return Math.max(1000, Math.round(base * chiefMult));
 }
 
 export function structureBuildCostMultAtOffice(
   state: GameState,
-  officeId: OfficeLocationId,
+  _officeId: OfficeLocationId,
 ): number {
-  return (
-    chiefStructureBuildCostMult(state) *
-    onSiteStructureBuildCostMultAtOffice(state, officeId)
-  );
+  return chiefStructureBuildCostMult(state);
 }
 
 const LEGACY_STRUCTURE_BUILD_MS = 5000;

@@ -1,10 +1,9 @@
-import { SECRETARIES, secretaryById, SECRETARY_IDS } from "./secretaryData";
+import { SECRETARIES, secretaryById } from "./secretaryData";
 import {
   createInitialSecretaryProgress,
   ensureSecretaryProgressShape,
   secretaryIsUnlocked,
 } from "./secretaryProgress";
-import { secretaryPostedOffice } from "./secretaryPosting";
 import {
   skillTreesFor,
   summedSkillPctByEffect,
@@ -123,28 +122,6 @@ function totalTeamLeadPctForKind(
   );
 }
 
-export function onSiteEffectPctAtOffice(
-  state: Pick<
-    GameState,
-  | "secretaryUnlocks"
-  | "secretaryProgress"
-  | "secretaryPostedOffice"
-  | "structureLevelsByLocation"
-  >,
-  officeId: OfficeLocationId,
-  effectKind: string,
-): number {
-  let total = 0;
-  for (const id of SECRETARY_IDS) {
-    if (!state.secretaryUnlocks[id]) continue;
-    if (secretaryPostedOffice(state, id) !== officeId) continue;
-    const ranks = progressFor(state, id).onSiteSkillRanks;
-    const trees = skillTreesFor(id);
-    total += summedSkillPctByEffect(ranks, trees, "onSite", effectKind);
-  }
-  return total;
-}
-
 function multFromPct(pct: number, base = 1): number {
   if (pct === 0) return base;
   return base * (1 + pct);
@@ -190,75 +167,6 @@ export function chiefRecruitCostMult(
   );
 }
 
-export function onSiteReputationMultAtOffice(
-  state: Pick<
-    GameState,
-    | "secretaryUnlocks"
-    | "secretaryProgress"
-    | "secretaryPostedOffice"
-    | "structureLevelsByLocation"
-  >,
-  officeId: OfficeLocationId,
-): number {
-  return multFromPct(onSiteEffectPctAtOffice(state, officeId, "onSiteReputation"));
-}
-
-export function onSiteRecruitTimeMultAtOffice(
-  state: Pick<
-    GameState,
-    | "secretaryUnlocks"
-    | "secretaryProgress"
-    | "secretaryPostedOffice"
-    | "structureLevelsByLocation"
-  >,
-  officeId: OfficeLocationId,
-): number {
-  return multFromPct(onSiteEffectPctAtOffice(state, officeId, "onSiteRecruitTime"));
-}
-
-export function onSiteRecruitCostMultAtOffice(
-  state: Pick<
-    GameState,
-    | "secretaryUnlocks"
-    | "secretaryProgress"
-    | "secretaryPostedOffice"
-    | "structureLevelsByLocation"
-  >,
-  officeId: OfficeLocationId,
-): number {
-  return multFromPct(onSiteEffectPctAtOffice(state, officeId, "onSiteRecruitCost"));
-}
-
-export function onSiteStructureBuildTimeMultAtOffice(
-  state: Pick<
-    GameState,
-    | "secretaryUnlocks"
-    | "secretaryProgress"
-    | "secretaryPostedOffice"
-    | "structureLevelsByLocation"
-  >,
-  officeId: OfficeLocationId,
-): number {
-  return multFromPct(
-    onSiteEffectPctAtOffice(state, officeId, "onSiteStructureBuildTime"),
-  );
-}
-
-export function onSiteStructureBuildCostMultAtOffice(
-  state: Pick<
-    GameState,
-    | "secretaryUnlocks"
-    | "secretaryProgress"
-    | "secretaryPostedOffice"
-    | "structureLevelsByLocation"
-  >,
-  officeId: OfficeLocationId,
-): number {
-  return multFromPct(
-    onSiteEffectPctAtOffice(state, officeId, "onSiteStructureBuildCost"),
-  );
-}
-
 function chiefScaledDurationMs(
   chiefId: SecretaryId,
   _state: Pick<GameState, "secretaryProgress">,
@@ -300,12 +208,10 @@ export function recruitmentOrderDurationMsForChief(
 
 export function recruitOrderDurationMsForOffice(
   state: GameState,
-  officeId: OfficeLocationId,
+  _officeId: OfficeLocationId,
   baseMs: number,
 ): number {
-  const chiefMs = recruitmentOrderDurationMsForChief(state, baseMs);
-  const onSiteMult = onSiteRecruitTimeMultAtOffice(state, officeId);
-  return Math.max(1000, Math.round(chiefMs * onSiteMult));
+  return recruitmentOrderDurationMsForChief(state, baseMs);
 }
 
 export function teamLeadTravelDurationMs(

@@ -17,13 +17,20 @@ export function SecretaryRecruitmentModal({
 }: SecretaryRecruitmentModalProps) {
   const offer = state.secretaryRecruitment.pendingOffer;
 
+  const offerPhase = offer?.phase;
+  const offerRevealId = offer?.revealedId;
+  const offerMilestone = offer?.milestoneId;
+
   useEffect(() => {
-    if (!offer || offer.phase !== "animating") return undefined;
+    if (offerPhase !== "animating") return undefined;
+    // Portrait reveal: 0.7s delay + 0.5s animation — hold until it finishes.
+    // Depend on stable offer fields only: game ticks structuredClone state, so
+    // pendingOffer identity changes every second and must not reset this timer.
     const timer = window.setTimeout(() => {
       dispatch({ type: "SECRETARY_RECRUIT_ANIMATION_DONE" });
-    }, 1400);
+    }, 2100);
     return () => window.clearTimeout(timer);
-  }, [dispatch, offer]);
+  }, [dispatch, offerPhase, offerRevealId, offerMilestone]);
 
   if (!offer) return null;
 
@@ -71,7 +78,13 @@ export function SecretaryRecruitmentModal({
           </div>
         ) : (
           <div
-            className={`secretary-recruit-reveal${offer.phase === "animating" ? " is-animating" : ""}`}
+            className={[
+              "secretary-recruit-reveal",
+              offer.phase === "animating" ? "is-animating" : "",
+              offer.phase === "revealed" ? "is-revealed" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
             <div className="secretary-recruit-hr-folder" aria-hidden>
               <span className="secretary-recruit-hr-tab">HR</span>
@@ -85,6 +98,18 @@ export function SecretaryRecruitmentModal({
             ) : null}
           </div>
         )}
+
+        {offer.phase === "revealed" && revealedId ? (
+          <div className="secretary-recruit-welcome" role="status">
+            <p className="secretary-recruit-welcome-name">
+              {candidateLabel(revealedId)}
+            </p>
+            <p className="muted secretary-recruit-welcome-line">
+              Added to your secretary roster. Review bonuses on Secretary →
+              Roster.
+            </p>
+          </div>
+        ) : null}
 
         <footer className="confirm-dialog-actions">
           {offer.phase === "offer" ? (
@@ -105,6 +130,10 @@ export function SecretaryRecruitmentModal({
                 Recruit
               </button>
             </>
+          ) : offer.phase === "animating" ? (
+            <p className="muted secretary-recruit-reveal-wait" aria-live="polite">
+              Opening the dossier…
+            </p>
           ) : (
             <button
               type="button"
@@ -115,11 +144,6 @@ export function SecretaryRecruitmentModal({
             </button>
           )}
         </footer>
-        {offer.phase === "revealed" && revealedId ? (
-          <p className="secretary-recruit-welcome">
-            {candidateLabel(revealedId)} joins your roster.
-          </p>
-        ) : null}
       </div>
     </div>
   );

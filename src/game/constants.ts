@@ -45,8 +45,6 @@ import {
   chiefOfficeProductionMult,
   chiefRecruitCostMult,
   chiefTravelDurationMs,
-  onSiteRecruitCostMultAtOffice,
-  onSiteReputationMultAtOffice,
   recruitOrderDurationMsForOffice,
   scaleResourceCostMultipliers,
 } from "./secretaryEffects";
@@ -65,7 +63,6 @@ import {
   powerBonusFromLevels,
   recomputeProductionRates,
   structureMaxLevel,
-  structureOfficeIds,
 } from "./structureBalance";
 import { RESEARCH_DEFINITIONS } from "./researchData";
 import {
@@ -875,29 +872,11 @@ export function recomputeDerivedStats(state: {
   /** Region site bonus on structure passives at each office. */
   siteRateBonusByOffice?: Partial<Record<OfficeLocationId, number>>;
 }): { rates: ProductionRates } {
-  const onSiteReputationMultByOffice: Partial<
-    Record<OfficeLocationId, number>
-  > = {};
-  if (
-    state.secretaryUnlocks &&
-    state.secretaryProgress &&
-    state.structureLevelsByLocation
-  ) {
-    for (const officeId of structureOfficeIds(
-      state.structureLevelsByLocation,
-    )) {
-      onSiteReputationMultByOffice[officeId] = onSiteReputationMultAtOffice(
-        state as GameState,
-        officeId,
-      );
-    }
-  }
   const structureRates = recomputeProductionRates({
     structureLevelsByLocation: state.structureLevelsByLocation,
     siteRateBonusByOffice: state.siteRateBonusByOffice ?? {
       hq: 0,
     },
-    onSiteReputationMultByOffice,
   });
   const chiefCtx = {
     chiefOfStaffId: state.chiefOfStaffId ?? DEFAULT_CHIEF_OF_STAFF_ID,
@@ -1181,14 +1160,13 @@ export function recruitBatchCostForState(
     | "secretaryPostedOffice"
     | "structureLevelsByLocation"
   >,
-  officeId: OfficeLocationId,
+  _officeId: OfficeLocationId,
   unitId: UnitId,
   count: number,
 ): ResourceCost {
   return scaleResourceCostMultipliers(
     recruitBatchCost(unitId, count),
     chiefRecruitCostMult(state),
-    onSiteRecruitCostMultAtOffice(state as GameState, officeId),
   );
 }
 

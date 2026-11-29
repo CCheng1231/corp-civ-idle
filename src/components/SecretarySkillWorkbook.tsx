@@ -1,7 +1,5 @@
 import { useLayoutEffect, useRef, useState, type Dispatch } from "react";
 import type { SecretaryId } from "../game/types";
-import { officeSiteLabel } from "../game/constants";
-import { secretaryPostedOffice } from "../game/secretaryPosting";
 import {
   MAX_SKILL_RANK,
   skillTreesFor,
@@ -33,20 +31,16 @@ function pointsInTree(
 }
 
 function SkillNodeCard({
-  treeKey,
   tree,
   node,
   ranks,
   unspent,
-  officeLabel,
   onSpend,
 }: {
-  treeKey: SecretarySkillTreeKey;
   tree: SkillTreeDef;
   node: SkillNodeDef;
   ranks: Record<string, number>;
   unspent: number;
-  officeLabel: string;
   onSpend: () => void;
 }) {
   const rank = ranks[node.id] ?? 0;
@@ -54,10 +48,7 @@ function SkillNodeCard({
   const maxed = rank >= node.maxRank || rank >= MAX_SKILL_RANK;
   const canUp = canIncreaseSkillRank(tree, ranks, node, unspent);
   const gate = gateLabel(tree, ranks, node);
-  const detail =
-    treeKey === "onSite"
-      ? `${totalEffectLine(rank, node)} · ${officeLabel} only`
-      : totalEffectLine(rank, node);
+  const detail = totalEffectLine(rank, node);
 
   return (
     <article
@@ -98,14 +89,12 @@ function SkillTreeDiagram({
   tree,
   ranks,
   unspent,
-  officeLabel,
   onSpend,
 }: {
   treeKey: SecretarySkillTreeKey;
   tree: SkillTreeDef;
   ranks: Record<string, number>;
   unspent: number;
-  officeLabel: string;
   onSpend: (nodeId: string) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -113,48 +102,86 @@ function SkillTreeDiagram({
 
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
-    const diagram = root.querySelector(".secretary-skill-diagram");
-    const svg = root.querySelector("svg");
-    if (!(diagram instanceof HTMLElement) || !(svg instanceof SVGSVGElement)) {
-      return;
-    }
-    const origin = diagram.getBoundingClientRect();
-    const paths: string[] = [];
-    for (const item of tree.nodes) {
-      if (!item.requires) continue;
-      const from = diagram.querySelector(
-        `[data-node-id="${item.requires}"] .secretary-skill-node-hit`,
-      );
-      const to = diagram.querySelector(
-        `[data-node-id="${item.id}"] .secretary-skill-node-hit`,
-      );
-      if (!(from instanceof HTMLElement) || !(to instanceof HTMLElement)) continue;
-      const f = from.getBoundingClientRect();
-      const t = to.getBoundingClientRect();
-      const x1 = f.left + f.width / 2 - origin.left;
-      const y1 = f.bottom - origin.top + 2;
-      const x2 = t.left + t.width / 2 - origin.left;
-      const y2 = t.top - origin.top - 2;
-      const mid = y1 + (y2 - y1) * 0.45;
-      paths.push(
-        `M ${x1} ${y1} L ${x1} ${mid} L ${x2} ${mid} L ${x2} ${y2}`,
-      );
-    }
-    const w = diagram.clientWidth;
-    const h = diagram.clientHeight;
-    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    svg.setAttribute("width", String(w));
-    svg.setAttribute("height", String(h));
-    svg.innerHTML = paths
-      .map((d) => `<path d="${d}" />`)
-      .join("");
-  }, [tree, ranks, unspent]);
+    if (!root) return undefined;
 
-  const note =
-    treeKey === "onSite"
-      ? `At posted office only · ${officeLabel}`
-      : tree.note;
+    const draw = () => {
+      const diagram = root.querySelector(".secretary-skill-diagram");
+      const svg = root.querySelector("svg");
+      if (!(diagram instanceof HTMLElement) || !(svg instanceof SVGSVGElement)) {
+        return;
+      }
+      const w = diagram.clientWidth;
+      const h = diagram.clientHeight;
+      if (w < 1 || h < 1) return;
+      // Screen pixels include ancestor CSS transforms (the phone preview
+      // scale). Fit the viewBox to the diagram, then map through the SVG
+      // CTM so connectors stay in the gaps between cards.
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.removeAttribute("width");
+      svg.removeAttribute("height");
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return;
+      const toSvg = (x: number, y: number) => {
+        const p = new DOMPoint(x, y).matrixTransform(ctm.inverse());
+        return { x: p.x, y: p.y };
+      };
+
+      const paths: string[] = [];
+      for (const item of tree.nodes) {
+        if (!item.requires) continue;
+        const fromEl = diagram.querySelector(
+          `[data-node-id="${item.requires}"] .secretary-skill-node`,
+        );
+        const toEl = diagram.querySelector(
+          `[data-node-id="${item.id}"] .secretary-skill-node`,
+        );
+        if (!(fromEl instanceof HTMLElement) || !(toEl instanceof HTMLElement)) {
+          continue;
+        }
+        const f = fromEl.getBoundingClientRect();
+        const t = toEl.getBoundingClientRect();
+        const p1 = toSvg(f.left + f.width / 2, f.bottom);
+        const p2 = toSvg(t.left + t.width / 2, t.top);
+        const x1 = p1.x;
+        const y1 = p1.y + 2;
+        const x2 = p2.x;
+        const y2 = p2.y - 2;
+        const mid = y1 + (y2 - y1) * 0.45;
+        paths.push(
+          `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x1.toFixed(1)} ${mid.toFixed(1)} L ${x2.toFixed(1)} ${mid.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+        );
+      }
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      for (const d of paths) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", d);
+        svg.appendChild(path);
+      }
+    };
+
+    const scheduleDraw = () => {
+      draw();
+      requestAnimationFrame(draw);
+    };
+    scheduleDraw();
+    const diagram = root.querySelector(".secretary-skill-diagram");
+    const ro =
+      diagram instanceof HTMLElement
+        ? new ResizeObserver(() => scheduleDraw())
+        : null;
+    if (diagram instanceof HTMLElement) ro?.observe(diagram);
+
+    const scrollEl = root.closest(".secretary-skill-sheet-scroll");
+    scrollEl?.addEventListener("scroll", scheduleDraw, { passive: true });
+
+    window.addEventListener("resize", scheduleDraw);
+    return () => {
+      ro?.disconnect();
+      scrollEl?.removeEventListener("scroll", scheduleDraw);
+      window.removeEventListener("resize", scheduleDraw);
+    };
+  }, [tree, ranks, unspent]);
 
   return (
     <section className="secretary-skill-tree-panel" ref={rootRef}>
@@ -165,9 +192,8 @@ function SkillTreeDiagram({
         {treeKey === "teamLead"
           ? ` Bonuses apply while she leads a field team.`
           : ""}
-        {treeKey === "onSite" ? ` On-site bonuses apply only at ${officeLabel}.` : ""}
       </p>
-      <p className="muted secretary-skill-tree-note">{note}</p>
+      <p className="muted secretary-skill-tree-note">{tree.note}</p>
       <div className="secretary-skill-diagram">
         <svg className="secretary-skill-diagram-svg" aria-hidden="true" />
         <div className="secretary-skill-diagram-tiers">
@@ -185,12 +211,10 @@ function SkillTreeDiagram({
                   data-node-id={node.id}
                 >
                   <SkillNodeCard
-                    treeKey={treeKey}
                     tree={tree}
                     node={node}
                     ranks={ranks}
                     unspent={unspent}
-                    officeLabel={officeLabel}
                     onSpend={() => onSpend(node.id)}
                   />
                 </div>
@@ -204,21 +228,15 @@ function SkillTreeDiagram({
 }
 
 export function SecretarySkillWorkbook({
-  state,
   dispatch,
   secretaryId,
   progress,
 }: Props) {
   const trees = skillTreesFor(secretaryId);
   const [tab, setTab] = useState<SecretarySkillTreeKey>("chief");
-  const officeLabel = officeSiteLabel(
-    state,
-    secretaryPostedOffice(state, secretaryId),
-  );
 
   const chiefPts = pointsInTree(trees.chief, progress.chiefSkillRanks);
   const leadPts = pointsInTree(trees.teamLead, progress.teamLeadSkillRanks);
-  const onSitePts = pointsInTree(trees.onSite, progress.onSiteSkillRanks);
 
   function spend(tree: SecretarySkillTreeKey, nodeId: string) {
     dispatch({
@@ -239,9 +257,16 @@ export function SecretarySkillWorkbook({
       className={`secretary-skill-tab${tab === id ? " is-active" : ""}`}
       onClick={() => setTab(id)}
       aria-selected={tab === id}
+      aria-label={`${label} — ${spent} points spent`}
     >
-      {label}
-      <span className="secretary-skill-tab-pts"> · {spent} pt</span>
+      <span className="secretary-skill-tab-label">{label}</span>
+      <span className="secretary-skill-tab-pts">
+        <span className="secretary-skill-tab-pts-sep" aria-hidden="true">
+          {" "}
+          ·{" "}
+        </span>
+        {spent} pt
+      </span>
     </button>
   );
 
@@ -250,7 +275,6 @@ export function SecretarySkillWorkbook({
       <div className="secretary-skill-tabs" role="tablist">
         {tabBtn("chief", "Chief of Staff", chiefPts)}
         {tabBtn("teamLead", "Team lead", leadPts)}
-        {tabBtn("onSite", "On site bonus", onSitePts)}
       </div>
       {tab === "chief" ? (
         <SkillTreeDiagram
@@ -258,7 +282,6 @@ export function SecretarySkillWorkbook({
           tree={trees.chief}
           ranks={progress.chiefSkillRanks}
           unspent={progress.unspentSkillPoints}
-          officeLabel={officeLabel}
           onSpend={(nodeId) => spend("chief", nodeId)}
         />
       ) : null}
@@ -268,18 +291,7 @@ export function SecretarySkillWorkbook({
           tree={trees.teamLead}
           ranks={progress.teamLeadSkillRanks}
           unspent={progress.unspentSkillPoints}
-          officeLabel={officeLabel}
           onSpend={(nodeId) => spend("teamLead", nodeId)}
-        />
-      ) : null}
-      {tab === "onSite" ? (
-        <SkillTreeDiagram
-          treeKey="onSite"
-          tree={trees.onSite}
-          ranks={progress.onSiteSkillRanks}
-          unspent={progress.unspentSkillPoints}
-          officeLabel={officeLabel}
-          onSpend={(nodeId) => spend("onSite", nodeId)}
         />
       ) : null}
     </div>

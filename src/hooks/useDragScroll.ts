@@ -42,7 +42,10 @@ export function useDragScroll() {
   function onPointerDown(event: PointerEvent<HTMLElement>) {
     if (event.button !== 0 && event.button !== 1) return;
     if (event.pointerType === "touch") return;
-    if (isScrollExcluded(event.target)) return;
+    if (isScrollExcluded(event.target)) {
+      suppressClickRef.current = false;
+      return;
+    }
 
     const el = event.currentTarget;
     dragRef.current = {

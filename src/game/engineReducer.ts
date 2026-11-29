@@ -54,6 +54,7 @@ import {
   finishRecruitmentAnimation,
 } from "./secretaryRecruitment";
 import { spendSecretarySkillPoint } from "./secretaryProgress";
+import { resetSecretarySkillRanks } from "./secretarySkillReset";
 import {
   checkSecretarySkinOffers,
   commitSecretarySkinUnlock,
@@ -416,6 +417,11 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
       if (next === state) return state;
       next = checkSecretarySkinOffers(next, state, action.secretaryId);
       return checkSecretaryRecruitmentMilestones(next, state);
+    }
+
+    case "SECRETARY_RESET_SKILL_RANKS": {
+      const next = resetSecretarySkillRanks(state, action.secretaryId);
+      return next === state ? state : next;
     }
 
     case "SECRETARY_SKIN_UNLOCK": {

@@ -65,30 +65,59 @@ describe("secretary skins", () => {
       },
     };
     state = commitSecretarySkinUnlock(state, "nurse");
+    state = {
+      ...state,
+      jobPostings: [
+        {
+          id: "post-hospital-test",
+          definitionId: "hospital_after_hours_linen_run",
+          locationId: "hospital:world",
+          locationType: "hospital",
+          title: "After-hours linen run",
+          spawnedAt: 0,
+          expiresAt: 999_999,
+          unitHoursCompleted: 0,
+          status: "open",
+          contributors: [],
+        },
+      ],
+    };
     expect(state.secretarySkins.unlocked.secretary_01).toContain("nurse");
     expect(state.secretarySkins.equipped.secretary_01).toBe("nurse");
     expect(
       secretarySkinOnSiteWorkPct(state, "secretary_01", "hospital"),
     ).toBe(-0.01);
-    const hospitalPosting = state.jobPostings.find(
-      (p) => p.locationType === "hospital",
-    );
-    expect(hospitalPosting).toBeDefined();
     const ms = jobWorkDurationMsForEngagement(
       state,
       10_000,
       {
         teamLeadSecretaryId: "secretary_01",
-        definitionId: hospitalPosting!.definitionId,
+        definitionId: "hospital_after_hours_linen_run",
       },
     );
     expect(ms).toBe(9_900_000);
   });
 
+  it("one unlock settles every pending tree reward for that secretary", () => {
+    let state = createInitialState();
+    state = {
+      ...state,
+      secretarySkins: {
+        ...createInitialSecretarySkinsState(),
+        pendingOffer: { secretaryId: "secretary_01", tree: "chief" },
+        deferredOffers: [{ secretaryId: "secretary_01", tree: "teamLead" }],
+      },
+    };
+    state = commitSecretarySkinUnlock(state, "nurse");
+    expect(state.secretarySkins.pendingOffer).toBeNull();
+    expect(state.secretarySkins.rewardClaimed.secretary_01?.chief).toBe(true);
+    expect(state.secretarySkins.rewardClaimed.secretary_01?.teamLead).toBe(true);
+  });
+
   it("defers and dev-maxes chief for testing", () => {
     let state = createInitialState();
     state = devMaxSecretaryProgress(state, "secretary_01");
-    expect(state.secretaryProgress.secretary_01?.level).toBe(10);
+    expect(state.secretaryProgress.secretary_01?.level).toBe(SECRETARY_MAX_LEVEL);
     expect(state.secretarySkins.pendingOffer).not.toBeNull();
     state = deferSecretarySkinOffer(state);
     expect(state.secretarySkins.pendingOffer).toBeNull();

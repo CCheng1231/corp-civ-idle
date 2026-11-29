@@ -52,6 +52,9 @@
       padding: 0.75rem 1rem;
       border-bottom: 1px solid var(--border);
       background: rgba(15, 20, 25, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 80;
     }
     header.top h1 {
       margin: 0;
@@ -65,29 +68,29 @@
     }
     .top-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
     .workspace {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) var(--controls);
+      position: relative;
       min-height: 0;
-    }
-    body.controls-hidden .workspace {
-      grid-template-columns: 1fr;
+      min-width: 0;
     }
     body.controls-hidden aside {
       display: none;
-    }
-    body.controls-hidden .stage {
-      padding: 1.25rem 1.5rem 2rem;
     }
     body.controls-hidden .sheet {
       max-height: none;
       min-height: calc(100vh - 5.5rem);
     }
     aside {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(var(--controls), 100vw);
+      z-index: 70;
       overflow: auto;
-      padding: 1rem 1.1rem 2rem;
+      padding: 5.25rem 1.1rem 2rem;
       border-left: 1px solid var(--border);
-      background: rgba(23, 30, 39, 0.92);
-      order: 2;
+      background: rgba(23, 30, 39, 0.97);
+      box-shadow: -10px 0 40px rgba(0, 0, 0, 0.45);
     }
     aside h2 {
       margin: 1rem 0 0.4rem;
@@ -150,26 +153,29 @@
     .preset-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.4rem; }
     .preset-row .btn { flex: 1 1 auto; font-size: 0.75rem; }
     .stage {
-      order: 1;
       min-width: 0;
       min-height: 0;
       overflow: auto;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       justify-content: center;
       align-items: flex-start;
-      gap: 1.5rem 2rem;
-      padding: 1.25rem clamp(0.75rem, 3vw, 2rem) 2.5rem;
+      gap: 1.25rem;
+      padding: 1.25rem clamp(0.75rem, 2vw, 1.5rem) 2.5rem;
     }
     .preview-col {
       display: flex;
       flex-direction: column;
       gap: 0.45rem;
       min-width: 0;
+      flex: 0 0 auto;
+      align-self: flex-start;
+    }
+    .preview-col--desktop {
+      max-width: min(100%, var(--sheet-max));
     }
     .preview-col--mobile {
-      position: sticky;
-      top: 0.5rem;
+      flex: 0 0 auto;
     }
     .preview-label {
       margin: 0;
@@ -363,17 +369,95 @@
       color: #95a8bf;
       font-size: 0.92em;
     }
+    .wardrobe-panel {
+      margin: 0.55rem 0 0.35rem;
+      padding: 0.55rem 0.6rem;
+      background: var(--panel-surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 0.45rem;
+    }
+    .wardrobe-heading {
+      margin: 0 0 0.35rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #a8b9ce;
+      font-weight: 600;
+    }
+    .wardrobe-perk {
+      margin: 0 0 0.5rem;
+      font-size: 0.68rem;
+      line-height: 1.35;
+      color: var(--panel-ink-muted);
+    }
+    .wardrobe-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .wardrobe-option {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 0.35rem;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 0.4rem;
+      background: rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      width: 4.75rem;
+      font: inherit;
+      color: var(--on-panel);
+      font-size: 0.68rem;
+      line-height: 1.2;
+      text-align: center;
+    }
+    .wardrobe-option:hover {
+      border-color: rgba(86, 180, 233, 0.45);
+    }
+    .wardrobe-option.is-active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(86, 180, 233, 0.35);
+    }
+    .wardrobe-option img {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      object-position: center top;
+      border-radius: 0.32rem;
+      display: block;
+      background: #10161c;
+    }
+    .sheet--mobile .wardrobe-option {
+      width: 4.1rem;
+      font-size: 0.62rem;
+      padding: 0.28rem;
+    }
     .skill-ranks-reset {
       width: 100%;
       margin: 0.35rem 0 0;
       min-height: 2.75rem;
       font-size: 0.78rem;
+      font-weight: 600;
     }
     .skill-tap-hint {
       margin: 0.25rem 0 0;
       font-size: 0.72rem;
       color: var(--panel-ink-muted);
       line-height: 1.35;
+    }
+    .skill-ranks-reset:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .skill-reset-note {
+      margin: 0.35rem 0 0;
+      font-size: 0.68rem;
+      color: var(--panel-ink-muted);
+      line-height: 1.4;
+    }
+    .skill-reset-note .bad {
+      color: #ffb089;
     }
     .skill-leveling-note {
       margin: 0;
@@ -383,6 +467,7 @@
       color: var(--panel-ink-muted);
       background: rgba(0, 0, 0, 0.18);
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      max-width: 100%;
     }
     .skill-leveling-note strong {
       color: var(--on-panel);
@@ -587,10 +672,20 @@
     .node.diagram-node .effect-per {
       line-height: 1.2;
     }
+    .node.diagram-node .effect-per {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
     .node.diagram-node .effect-detail {
       font-size: 0.58rem;
       color: var(--panel-ink-muted);
       line-height: 1.2;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
     }
     .node.diagram-node.maxed .effect-detail {
       color: #7dccb0;
@@ -630,6 +725,30 @@
     .sheet--mobile .skill-tree-pane,
     .sheet--mobile .skill-tree-workbook {
       overflow-x: hidden;
+    }
+    .sheet--mobile .skill-tree-tabs {
+      flex-wrap: nowrap;
+      gap: 0;
+      padding: 0.25rem 0.2rem 0;
+    }
+    .sheet--mobile .skill-tree-tab {
+      flex: 1 1 0;
+      min-width: 0;
+      margin: 0 1px 0 0;
+      padding: 0.4rem 0.22rem 0.44rem;
+      font-size: 0.64rem;
+      line-height: 1.15;
+      text-align: center;
+      letter-spacing: 0.01em;
+    }
+    .sheet--mobile .skill-tree-tab:last-child {
+      margin-right: 0;
+    }
+    .sheet--mobile .skill-tree-tab-points {
+      display: block;
+      margin: 0.15rem 0 0;
+      font-size: 0.56rem;
+      line-height: 1.1;
     }
     .sheet--mobile .skill-diagram {
       overflow: visible;
@@ -748,11 +867,49 @@
       margin-top: 0.7rem;
       font-size: 0.72rem;
       color: var(--panel-ink-muted);
-      padding: 0.45rem 0.55rem;
+      padding: 0.5rem 0.55rem;
       border-radius: 0.4rem;
       background: var(--panel-surface);
       border: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      gap: 0.65rem;
     }
+    .live-section {
+      display: grid;
+      gap: 0.28rem;
+    }
+    .live-section + .live-section {
+      padding-top: 0.55rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .live-heading {
+      margin: 0;
+      font-size: 0.64rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #a8b9ce;
+      font-weight: 600;
+    }
+    .live-line {
+      margin: 0;
+      line-height: 1.38;
+      padding: 0.12rem 0 0.12rem 0.45rem;
+      border-left: 2px solid rgba(86, 180, 233, 0.35);
+      color: #c5d2e3;
+    }
+    .live-line.live-identity {
+      border-left-color: rgba(255, 204, 154, 0.55);
+    }
+    .live-line.live-muted {
+      font-size: 0.68rem;
+      color: var(--muted);
+      border-left-color: rgba(255, 255, 255, 0.12);
+    }
+    .live-tag {
+      font-size: 0.92em;
+      color: #95a8bf;
+    }
+    .live-line strong,
     .live strong { color: var(--on-panel); font-weight: 600; }
     .empty-col {
       border: 1px dashed var(--border);
@@ -764,14 +921,10 @@
     }
     .status-saved { font-size: 0.75rem; color: var(--success); min-width: 4.5rem; }
     @media (max-width: 1100px) {
-      body:not(.controls-hidden) .workspace { grid-template-columns: 1fr; }
-      body:not(.controls-hidden) aside {
-        border-left: 0;
-        border-top: 1px solid var(--border);
-        max-height: 42vh;
-        order: 2;
+      aside {
+        width: min(var(--controls), 100vw);
+        padding-top: 4.75rem;
       }
-      body:not(.controls-hidden) .stage { order: 1; }
     }
   </style>
 </head>
@@ -779,7 +932,7 @@
   <header class="top">
     <div>
       <h1>Xaihi skill tree sandbox</h1>
-      <p>One secretary, <strong>three skill tabs</strong> (Chief · team lead · on-site bonus) — one point pool. On-site ranks apply only at her posted office. Edit on desktop or mobile preview.</p>
+      <p>One secretary, <strong>two skill tabs</strong> (Chief of Staff · team lead) — one shared point pool. Edit on desktop or mobile preview.</p>
     </div>
     <div class="top-actions">
       <button class="btn primary" type="button" id="toggleControls">Hide editing panel</button>
@@ -806,8 +959,14 @@
     </div>
   </div>
   <script>
-    const STORAGE_KEY = "corp-civ-idle-skill-sandbox-xaihi-v5";
-    const SKILL_TREE_KEYS = ["chief", "lead", "onsite"];
+    const STORAGE_KEY = "corp-civ-idle-skill-sandbox-xaihi-v10";
+    const MAX_SECRETARY_LEVEL = 15;
+    const STARTING_SKILL_POINTS = 2;
+    const RESET_BASE_PER_LEVEL = 1000;
+    const RESET_PER_RANK = 500;
+    const RESET_COST_MIN = 1000;
+    const RESET_COST_MAX = 25000;
+    const SKILL_TREE_KEYS = ["chief", "lead"];
     const POSTED_OFFICES = {
       hq: "HQ",
       branch_a: "Branch · West lot",
@@ -852,12 +1011,70 @@
       return window.location.protocol === "file:" ? rel : dev;
     }
 
+  const WARDROBE_SKINS = {
+      nurse: {
+        id: "nurse",
+        label: "Field nurse",
+        perk: "Team lead: hospital on-site work −1% when this skin is equipped.",
+      },
+    };
+
     function rosterForSecretary(id) {
       const profile = SECRETARY_PROFILES[id] || SECRETARY_PROFILES.secretary_02;
       return secretaryAsset(profile.file, "Roster");
     }
 
-    function tabBgForSecretary(id) {
+    function nursePortraitForSecretary(id) {
+      const profile = SECRETARY_PROFILES[id] || SECRETARY_PROFILES.secretary_02;
+      const rel = `../../src/assets/Secretary_skins/nurse/${profile.file}_Nurse.jpg`;
+      const dev = `/src/assets/Secretary_skins/nurse/${profile.file}_Nurse.jpg`;
+      return window.location.protocol === "file:" ? rel : dev;
+    }
+
+    function headerPortraitForSecretary(id) {
+      if (state.equippedSkin === "nurse") {
+        return nursePortraitForSecretary(id);
+      }
+      return rosterForSecretary(id);
+    }
+
+    function renderWardrobePanel() {
+      const sid = state.secretaryId;
+      const defaultSrc = rosterForSecretary(sid);
+      const nurseSrc = nursePortraitForSecretary(sid);
+      const equipped = state.equippedSkin;
+      const nurse = WARDROBE_SKINS.nurse;
+      return `
+        <section class="wardrobe-panel" aria-label="Wardrobe">
+          <h3 class="wardrobe-heading">Wardrobe</h3>
+          <p class="wardrobe-perk">${escapeHtml(nurse.perk)}</p>
+          <div class="wardrobe-options">
+            <button
+              type="button"
+              class="wardrobe-option${equipped == null ? " is-active" : ""}"
+              data-act="equip-skin"
+              data-skin="default"
+            >
+              <img src="${escapeAttr(defaultSrc)}" alt="" draggable="false" />
+              <span>Default</span>
+            </button>
+            <button
+              type="button"
+              class="wardrobe-option${equipped === "nurse" ? " is-active" : ""}"
+              data-act="equip-skin"
+              data-skin="nurse"
+            >
+              <img src="${escapeAttr(nurseSrc)}" alt="" draggable="false" />
+              <span>${escapeHtml(nurse.label)}</span>
+            </button>
+          </div>
+        </section>`;
+    }
+
+    function sheetBgForSecretary(id) {
+      if (state.equippedSkin === "nurse") {
+        return nursePortraitForSecretary(id);
+      }
       const profile = SECRETARY_PROFILES[id] || SECRETARY_PROFILES.secretary_02;
       return secretaryAsset(profile.file, "Secretary");
     }
@@ -889,6 +1106,9 @@
         isChiefOfStaff: false,
         level: 6,
         expPct: 45,
+        bonusSkillPoints: STARTING_SKILL_POINTS,
+        sampleOfficeCash: 50000,
+        equippedSkin: null,
         pointsPerLevel: 2,
         maxRank: 3,
         gates: true,
@@ -927,22 +1147,11 @@
             node({ id: "hours", label: "Unit hours", stat: "unit-hours", pct: 2, column: "right", requires: "payout", gateRank: 2 }),
           ],
         },
-        onsite: {
-          title: "On site bonus",
-          note: "Recruitment & builds at posted office only",
-          nodes: [
-            node({ id: "local_ops", label: "Posted office", stat: "rep", pct: 1, column: "root", requires: "", gateRank: 1 }),
-            node({ id: "recruit_time", label: "Hire time", stat: "recruit time", pct: -2, column: "left", requires: "local_ops", gateRank: 1 }),
-            node({ id: "recruit_cost", label: "Hire cost", stat: "recruit cost", pct: -1, column: "left", requires: "recruit_time", gateRank: 2 }),
-            node({ id: "structure_time", label: "Build time", stat: "structure build time", pct: -2, column: "right", requires: "local_ops", gateRank: 1 }),
-            node({ id: "structure_cost", label: "Build cost", stat: "structure build cost", pct: -1, column: "right", requires: "structure_time", gateRank: 2 }),
-          ],
-        },
       };
     }
 
     function normalizeSkillTab(tab) {
-      if (tab === "lead" || tab === "onsite") return tab;
+      if (tab === "lead") return tab;
       return "chief";
     }
 
@@ -952,22 +1161,15 @@
 
     function treeLabelKey(key) {
       if (key === "chief") return "Chief";
-      if (key === "lead") return "Team lead";
-      return "On site";
+      return "Team lead";
     }
 
     function normalizeLegacyNodeStats() {
       for (const key of SKILL_TREE_KEYS) {
-        for (const item of state[key].nodes) {
+        const tree = state[key];
+        if (!tree?.nodes) continue;
+        for (const item of tree.nodes) {
           if (item.stat === "throughput") item.stat = "cash & supply";
-        }
-      }
-      const root = state.onsite?.nodes?.find((n) => n.id === "local_ops");
-      if (root) {
-        if (root.label === "Local ops") root.label = "Posted office";
-        if (root.stat === "office efficiency" || root.stat === "local office" || root.stat === "gateway") {
-          root.stat = "rep";
-          root.pct = 1;
         }
       }
     }
@@ -989,7 +1191,6 @@
           ...parsed,
           chief: parsed.chief,
           lead: parsed.lead,
-          onsite: parsed.onsite ?? defaults.onsite,
         };
         if (merged.frame < 600) merged.frame = 920;
         if (merged.scale < 1) merged.scale = 1.2;
@@ -999,6 +1200,10 @@
         merged.skillTab = normalizeSkillTab(merged.skillTab);
         if (!POSTED_OFFICES[merged.postedOffice]) merged.postedOffice = "hq";
         if (!SECRETARY_PROFILES[merged.secretaryId]) merged.secretaryId = "secretary_02";
+        if (merged.bonusSkillPoints == null) merged.bonusSkillPoints = STARTING_SKILL_POINTS;
+        if (merged.sampleOfficeCash == null) merged.sampleOfficeCash = 50000;
+        if (merged.equippedSkin !== "nurse") merged.equippedSkin = null;
+        if (merged.level > MAX_SECRETARY_LEVEL) merged.level = MAX_SECRETARY_LEVEL;
         return merged;
       } catch {
         return defaultState();
@@ -1014,12 +1219,26 @@
     }
 
     function pointsTotal() {
-      return Math.max(0, state.level - 1) * state.pointsPerLevel;
+      const bonus = state.bonusSkillPoints ?? STARTING_SKILL_POINTS;
+      return bonus + Math.max(0, state.level - 1) * state.pointsPerLevel;
     }
     function pointsSpent() {
       return SKILL_TREE_KEYS.reduce(
         (sum, key) => sum + state[key].nodes.reduce((s, n) => s + (n.rank || 0), 0),
         0,
+      );
+    }
+    function formatCash(amount) {
+      return `$${Math.max(0, Math.floor(amount)).toLocaleString()}`;
+    }
+    function skillRanksResetCost() {
+      const spent = pointsSpent();
+      if (spent <= 0) return 0;
+      const raw =
+        RESET_BASE_PER_LEVEL * state.level + RESET_PER_RANK * spent;
+      return Math.min(
+        RESET_COST_MAX,
+        Math.max(RESET_COST_MIN, Math.floor(raw)),
       );
     }
     function treeCost(tree) {
@@ -1074,12 +1293,6 @@
       };
       return legacy[stat] || stat;
     }
-    const ONSITE_EFFECT_PLAIN = {
-      recruit_time: "contractor hire time",
-      recruit_cost: "contractor hire cost",
-      structure_time: "structure build time",
-      structure_cost: "structure build cost",
-    };
     function postedOfficeLabel() {
       return POSTED_OFFICES[state.postedOffice] || POSTED_OFFICES.hq;
     }
@@ -1098,33 +1311,19 @@
       const total = rank > 0 ? fmtPct(pct * rank) : "0%";
       return { perRank, target, total, totalLabel: `Total ${total}` };
     }
-    function nodeEffectCopy(treeKey, item) {
-      const pct = Number(item.pct) || 0;
-      const rank = item.rank || 0;
-      const target = effectTarget(item);
-      const total = rank > 0 ? fmtPct(pct * rank) : "0%";
-      if (treeKey === "onsite") {
-        const plain = ONSITE_EFFECT_PLAIN[item.id] || target;
-        return {
-          perLine: effectPerRankLine(item, pct, plain),
-          detail: `Total ${total} · ${postedOfficeLabel()} only`,
-        };
-      }
+    function nodeEffectCopy(_treeKey, item) {
       const { perRank, totalLabel } = effectTotals(item);
-      return { perLine: `${perRank} · ${target}`, detail: totalLabel };
+      return { perLine: perRank, detail: totalLabel };
     }
     function effectLine(item, treeKey) {
       const { perLine, detail } = nodeEffectCopy(treeKey, item);
       return `${perLine} · ${detail}`;
     }
     function skillLevelingNoteHtml(treeKey) {
-      const officeName = POSTED_OFFICES[state.postedOffice] || POSTED_OFFICES.hq;
       const scope =
-        treeKey === "onsite"
-          ? ` Root skill: <strong>+1% REP per rank</strong> at the posted office. Branches: <strong>hire</strong> (time → cost) and <strong>build</strong> (time → cost). All apply only at <strong>${escapeHtml(officeName)}</strong>, not firm-wide.`
-          : treeKey === "chief"
-            ? " Active while she is <strong>Chief of Staff</strong>."
-            : " Active while she <strong>leads a team</strong>.";
+        treeKey === "chief"
+          ? " Active while she is <strong>Chief of Staff</strong>."
+          : " Active while she <strong>leads a team</strong>.";
       return `<p class="skill-leveling-note" role="note"><strong>Leveling:</strong> Each tap spends <strong>1 skill point</strong> and adds <strong>1 rank</strong>. Branch skills stack their % (e.g. 3× −2%/rank = −6% total).${scope}</p>`;
     }
     function diagramEffectMarkup(treeKey, item) {
@@ -1147,7 +1346,7 @@
 
     function renderSkillWorkbook() {
       const tab = normalizeSkillTab(state.skillTab);
-      const officeName = POSTED_OFFICES[state.postedOffice] || POSTED_OFFICES.hq;
+      const tabLabels = { chief: "Chief of Staff", lead: "Team lead" };
       const tabBtn = (id, label, spent) => {
         const active = tab === id ? " is-active" : "";
         return `<button type="button" class="skill-tree-tab${active}" data-act="tab" data-tab="${id}" aria-selected="${tab === id}">
@@ -1156,10 +1355,7 @@
       };
       const panes = SKILL_TREE_KEYS.map((key) => {
         const tree = state[key];
-        const note =
-          key === "onsite"
-            ? `Active at posted office only · ${officeName}`
-            : tree.note;
+        const note = tree.note;
         const treeWithNote = { ...tree, note };
         return `<div class="skill-tree-pane" role="tabpanel" ${
           tab === key ? "" : "hidden"
@@ -1168,9 +1364,8 @@
       return `
         <div class="skill-tree-workbook" role="tablist" aria-label="Skill trees">
           <div class="skill-tree-tabs">
-            ${tabBtn("chief", "Chief of Staff", pointsSpentInTree(state.chief))}
-            ${tabBtn("lead", "Team lead", pointsSpentInTree(state.lead))}
-            ${tabBtn("onsite", "On site bonus", pointsSpentInTree(state.onsite))}
+            ${tabBtn("chief", tabLabels.chief, pointsSpentInTree(state.chief))}
+            ${tabBtn("lead", tabLabels.lead, pointsSpentInTree(state.lead))}
           </div>
           ${panes}
         </div>`;
@@ -1182,7 +1377,16 @@
       const chiefBtnLabel = state.isChiefOfStaff
         ? "Current Chief of Staff"
         : "Set as Chief of Staff";
-      const portrait = rosterForSecretary(state.secretaryId);
+      const portrait = headerPortraitForSecretary(state.secretaryId);
+      const resetCost = skillRanksResetCost();
+      const resetSpent = pointsSpent();
+      const officeCash = state.sampleOfficeCash ?? 0;
+      const resetDisabled =
+        resetCost <= 0 || officeCash < resetCost;
+      const resetLabel =
+        resetCost > 0
+          ? `Reset skill ranks · ${formatCash(resetCost)}`
+          : "Reset skill ranks";
       return `
         <div class="sheet-scroll">
           <div class="who">
@@ -1191,8 +1395,8 @@
               <h2>${escapeHtml(state.name)}</h2>
               <p class="role">${escapeHtml(roleLine)}</p>
               <p class="role posted-office">Posted office · ${escapeHtml(POSTED_OFFICES[state.postedOffice] || POSTED_OFFICES.hq)}</p>
-              <p class="level">Level ${state.level}${state.level >= 10 ? " · MAX" : ` · sample EXP`}</p>
-              <div class="exp" style="--exp:${state.level >= 10 ? 100 : state.expPct}%"><span></span></div>
+              <p class="level">Level ${state.level}${state.level >= MAX_SECRETARY_LEVEL ? " · MAX" : ` · sample EXP`}</p>
+              <div class="exp" style="--exp:${state.level >= MAX_SECRETARY_LEVEL ? 100 : state.expPct}%"><span></span></div>
               <p class="points-line">Unspent skill points: ${
                 unspent < 0
                   ? `<span class="bad">${unspent} (overspent)</span>`
@@ -1214,8 +1418,25 @@
             <div><dt>As Chief of Staff</dt><dd>${escapeHtml(state.chiefIdentity)} <span class="identity-tag">(identity)</span></dd></div>
             <div><dt>As team lead</dt><dd>${escapeHtml(state.leadIdentity)} <span class="identity-tag">(identity)</span></dd></div>
           </div>
-          <button type="button" class="btn skill-ranks-reset" data-act="reset-ranks">Reset skill ranks</button>
-          <p class="skill-tap-hint">Tap a skill to spend 1 point and add 1 rank (see stacking rules in the skill box). Reset clears all ranks. Shift+click edits in the panel.</p>
+          ${renderWardrobePanel()}
+          <button
+            type="button"
+            class="btn warn skill-ranks-reset"
+            data-act="reset-ranks"
+            ${resetDisabled ? "disabled" : ""}
+          >
+            ${escapeHtml(resetLabel)}
+          </button>
+          <p class="skill-reset-note">
+            ${
+              resetCost <= 0
+                ? "No ranks to reset."
+                : officeCash < resetCost
+                  ? `<span class="bad">Need ${formatCash(resetCost)} cash at this office (have ${formatCash(officeCash)}).</span> Refunds <strong>${resetSpent}</strong> skill points · identity perks unchanged.`
+                  : `Refunds <strong>${resetSpent}</strong> skill points · identity perks unchanged. Cost scales with level and ranks spent (${RESET_BASE_PER_LEVEL}×level + ${RESET_PER_RANK}×ranks, ${formatCash(RESET_COST_MIN)}–${formatCash(RESET_COST_MAX)}).`
+            }
+          </p>
+          <p class="skill-tap-hint">Tap a skill to spend 1 point and add 1 rank (see stacking rules in the skill box). Shift+click edits in the panel.</p>
           ${renderSkillWorkbook()}
           <div class="live">${liveSummary()}</div>
         </div>`;
@@ -1243,7 +1464,22 @@
             }
             return;
           }
+          if (act === "equip-skin") {
+            const skin = el.dataset.skin;
+            state.equippedSkin = skin === "nurse" ? "nurse" : null;
+            save();
+            renderSheets();
+            return;
+          }
           if (act === "reset-ranks") {
+            const cost = skillRanksResetCost();
+            const refund = pointsSpent();
+            if (cost <= 0 || (state.sampleOfficeCash ?? 0) < cost) return;
+            const ok = window.confirm(
+              `Reset all skill ranks for ${formatCash(cost)}?\n\nRefund ${refund} skill points. Chief and team-lead identity perks stay.`,
+            );
+            if (!ok) return;
+            state.sampleOfficeCash -= cost;
             for (const key of SKILL_TREE_KEYS) {
               for (const item of state[key].nodes) item.rank = 0;
             }
@@ -1298,25 +1534,25 @@
     }
 
     function mountSheetContent(shellEl, innerHtml) {
-      const bgUrl = tabBgForSecretary(state.secretaryId);
+      const bgUrl = sheetBgForSecretary(state.secretaryId);
       shellEl.dataset.secretaryId = state.secretaryId;
       shellEl.innerHTML = `<div class="sheet-bg" style="background-image:url('${escapeAttr(bgUrl)}')" aria-hidden="true"></div>${innerHtml}`;
       bindSheetEvents(shellEl);
     }
 
     function renderSheets() {
-      const html = buildSheetInnerHtml();
+      const sheetHtml = buildSheetInnerHtml();
       const desktop = document.getElementById("sheet");
       const mobile = document.getElementById("sheet-mobile");
       const phoneShell = document.getElementById("phoneShell");
       desktop.style.setProperty("--frame", `${state.frame}px`);
       desktop.style.setProperty("--sheet-scale", String(state.scale));
-      mountSheetContent(desktop, html);
+      mountSheetContent(desktop, sheetHtml);
       if (mobile) {
         phoneShell?.style.setProperty("--mobile-w", `${state.mobileWidth}px`);
         mobile.style.setProperty("--mobile-w", `${state.mobileWidth}px`);
         mobile.style.setProperty("--sheet-scale", String(state.mobileScale));
-        mountSheetContent(mobile, html);
+        mountSheetContent(mobile, sheetHtml);
       }
       requestAnimationFrame(() => {
         drawDiagramConnectors(desktop);
@@ -1456,25 +1692,39 @@
     }
 
     function liveSummary() {
-      const line = (title, identity, tree) => {
-        const trained = tree.nodes
-          .filter((n) => n.rank > 0)
-          .map((n) => `${n.label} ${fmtPct((Number(n.pct) || 0) * n.rank)}`)
-          .join(" · ");
-        return `<div><strong>${title}.</strong> ${escapeHtml(identity)}${trained ? ` · ${escapeHtml(trained)}` : ""}</div>`;
+      const section = (heading, identity, tree) => {
+        const ranked = tree.nodes.filter((n) => n.rank > 0);
+        const bonusLines = ranked.map(
+          (n) =>
+            `<p class="live-line live-bonus">${escapeHtml(n.label)} <strong>${escapeHtml(fmtPct((Number(n.pct) || 0) * n.rank))}</strong></p>`,
+        );
+        const rankBlock =
+          bonusLines.length > 0
+            ? bonusLines.join("")
+            : `<p class="live-line live-muted">No skill ranks yet</p>`;
+        return `<section class="live-section" aria-label="${escapeAttr(heading)}">
+          <p class="live-heading">${escapeHtml(heading)}</p>
+          <p class="live-line live-identity">${escapeHtml(identity)} <span class="live-tag">(identity)</span></p>
+          ${rankBlock}
+        </section>`;
       };
-      const office = POSTED_OFFICES[state.postedOffice] || POSTED_OFFICES.hq;
-      const onsiteLine = (tree) => {
-        const trained = tree.nodes
-          .filter((n) => n.rank > 0)
-          .map((n) => `${n.label} ${fmtPct((Number(n.pct) || 0) * n.rank)}`)
-          .join(" · ");
-        return `<div><strong>At ${escapeHtml(office)}.</strong>${trained ? ` · ${escapeHtml(trained)}` : " · no on-site ranks yet"}</div>`;
-      };
+      const wardrobeLabel =
+        state.equippedSkin === "nurse"
+          ? WARDROBE_SKINS.nurse.label
+          : "Default look";
+      const wardrobeSection = `<section class="live-section" aria-label="Wardrobe">
+          <p class="live-heading">Wardrobe</p>
+          <p class="live-line live-identity">${escapeHtml(wardrobeLabel)} equipped</p>
+          ${
+            state.equippedSkin === "nurse"
+              ? `<p class="live-line live-bonus">${escapeHtml(WARDROBE_SKINS.nurse.perk)}</p>`
+              : ""
+          }
+        </section>`;
       return (
-        line("If Chief", state.chiefIdentity, state.chief) +
-        line("If team lead", state.leadIdentity, state.lead) +
-        onsiteLine(state.onsite)
+        section("If Chief of Staff", state.chiefIdentity, state.chief) +
+        section("If team lead", state.leadIdentity, state.lead) +
+        wardrobeSection
       );
     }
 
@@ -1485,9 +1735,13 @@
       const controls = document.getElementById("controls");
       controls.innerHTML = `
         <h2>About the trees</h2>
-        <p class="readout">Three tabs — Chief, team lead, <strong>On site bonus</strong>. One point pool. On site applies only at the secretary's <strong>posted office</strong> (hire + build time/cost).</p>
+        <p class="readout">Two tabs — <strong>Chief of Staff</strong> and <strong>team lead</strong> — sharing one skill point pool. Identity perks sit above the trees; ranks stack on top.</p>
+        <p class="readout">Skill reset: <strong>${RESET_BASE_PER_LEVEL}×level + ${RESET_PER_RANK}×ranks spent</strong> cash, clamped ${formatCash(RESET_COST_MIN)}–${formatCash(RESET_COST_MAX)}. Full skill point refund; no role surcharge; no free respecs. <strong>Clear ranks</strong> below is a free dev-only cheat.</p>
         <h2>Points</h2>
-        <label class="field"><span id="levelLabel">Level ${state.level}</span><input id="level" type="range" min="1" max="10" value="${state.level}" /></label>
+        <label class="field"><span id="officeCashLabel">Sample office cash ${formatCash(state.sampleOfficeCash ?? 0)}</span><input id="sampleOfficeCash" type="range" min="0" max="100000" step="500" value="${state.sampleOfficeCash ?? 0}" /></label>
+        <p class="readout">Next reset cost (if ranks spent now): <strong>${formatCash(skillRanksResetCost())}</strong> · refund <strong>${pointsSpent()}</strong> pts</p>
+        <label class="field"><span id="levelLabel">Level ${state.level}</span><input id="level" type="range" min="1" max="${MAX_SECRETARY_LEVEL}" value="${state.level}" /></label>
+        <p class="readout">${STARTING_SKILL_POINTS} bonus points at roster unlock (level 0), then ${state.pointsPerLevel} per level. Max level ${MAX_SECRETARY_LEVEL}: <strong>${STARTING_SKILL_POINTS + (MAX_SECRETARY_LEVEL - 1) * state.pointsPerLevel}</strong> points total.</p>
         <div class="row">
           <label class="field"><span>Points / level</span><input id="ppl" type="number" min="0" max="5" value="${state.pointsPerLevel}" /></label>
           <label class="field"><span>Max rank</span><input id="maxRank" type="number" min="1" max="5" value="${state.maxRank}" /></label>
@@ -1514,10 +1768,9 @@
           <select id="skillTab">
             <option value="chief" ${state.skillTab === "chief" ? "selected" : ""}>Chief of Staff</option>
             <option value="lead" ${state.skillTab === "lead" ? "selected" : ""}>Team lead</option>
-            <option value="onsite" ${state.skillTab === "onsite" ? "selected" : ""}>On site bonus</option>
           </select>
         </label>
-        <label class="field"><span>Posted office (on-site scope)</span>
+        <label class="field"><span>Roster office (display on sheet)</span>
           <select id="postedOffice">
             ${Object.entries(POSTED_OFFICES)
               .map(
@@ -1550,12 +1803,17 @@
         <label class="field"><span>Role line</span><input id="role" type="text" value="${escapeAttr(state.role)}" /></label>
         <label class="field"><span>Chief identity (not a node)</span><input id="chiefIdentity" type="text" value="${escapeAttr(state.chiefIdentity)}" /></label>
         <label class="field"><span>Team lead identity (not a node)</span><input id="leadIdentity" type="text" value="${escapeAttr(state.leadIdentity)}" /></label>
+        <label class="field"><span>Equipped wardrobe</span>
+          <select id="equippedSkin">
+            <option value="default" ${state.equippedSkin == null ? "selected" : ""}>Default</option>
+            <option value="nurse" ${state.equippedSkin === "nurse" ? "selected" : ""}>Field nurse (unlocked)</option>
+          </select>
+        </label>
         <h2>Selected skill</h2>
         ${sel ? inspector(sel) : `<p class="readout">Click a skill on the sheet to edit its name, effect, branch, and requirement.</p>`}
         <div class="preset-row">
           <button class="btn" type="button" id="addChief">Add Chief skill</button>
           <button class="btn" type="button" id="addLead">Add team-lead skill</button>
-          <button class="btn" type="button" id="addOnsite">Add on-site skill</button>
         </div>
       `;
       bindControls();
@@ -1610,7 +1868,14 @@
         el.addEventListener("input", fn);
         el.addEventListener("change", fn);
       };
-      bind("level", (e) => { state.level = Number(e.target.value); paint(); });
+      bind("sampleOfficeCash", (e) => {
+        state.sampleOfficeCash = Number(e.target.value);
+        paint();
+      });
+      bind("level", (e) => {
+        state.level = clamp(e.target.value, 1, MAX_SECRETARY_LEVEL);
+        paint();
+      });
       bind("ppl", (e) => { state.pointsPerLevel = clamp(e.target.value, 0, 5); paint(); });
       bind("maxRank", (e) => {
         state.maxRank = clamp(e.target.value, 1, 5);
@@ -1659,6 +1924,10 @@
       bind("role", (e) => { state.role = e.target.value; paint(); });
       bind("chiefIdentity", (e) => { state.chiefIdentity = e.target.value; paint(); });
       bind("leadIdentity", (e) => { state.leadIdentity = e.target.value; paint(); });
+      bind("equippedSkin", (e) => {
+        state.equippedSkin = e.target.value === "nurse" ? "nurse" : null;
+        commit();
+      });
       bind("nodeLabel", (e) => { const s = selectedRef(); if (s) { s.item.label = e.target.value; paint(); } });
       bind("nodeStat", (e) => { const s = selectedRef(); if (s) { s.item.stat = e.target.value; paint(); } });
       bind("nodePct", (e) => { const s = selectedRef(); if (s) { s.item.pct = Number(e.target.value); paint(); } });
@@ -1683,20 +1952,17 @@
           level: 10,
           chief: { throughput: 3, structures: 3, structure_cost: 3 },
           lead: {},
-          onsite: {},
         }),
       );
       on("presetSplit", () =>
         applyRanks({
-          level: 10,
-          chief: { throughput: 3, research: 3, research_cost: 3 },
+          level: MAX_SECRETARY_LEVEL,
+          chief: { throughput: 3, structures: 3, structure_cost: 3 },
           lead: { work: 3, payout: 3, hours: 3 },
-          onsite: { recruit_time: 3, structure_time: 3, structure_cost: 3 },
         }),
       );
       on("addChief", () => addNode("chief"));
       on("addLead", () => addNode("lead"));
-      on("addOnsite", () => addNode("onsite"));
       on("moveUp", () => moveSelected(-1));
       on("moveDown", () => moveSelected(1));
       on("deleteNode", () => deleteSelected());
@@ -1715,13 +1981,15 @@
       const unspent = pointsTotal() - pointsSpent();
       const chiefMax = treeCost(state.chief);
       const leadMax = treeCost(state.lead);
-      const onsiteMax = treeCost(state.onsite);
-      const allThree = chiefMax + leadMax + onsiteMax;
-      const atTen = 9 * state.pointsPerLevel;
+      const bothMax = chiefMax + leadMax;
+      const bonus = state.bonusSkillPoints ?? STARTING_SKILL_POINTS;
+      const atMaxLevel =
+        bonus + (MAX_SECRETARY_LEVEL - 1) * state.pointsPerLevel;
       const set = (id, text) => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
       };
+      set("officeCashLabel", `Sample office cash ${formatCash(state.sampleOfficeCash ?? 0)}`);
       set("levelLabel", `Level ${state.level}`);
       set("frameLabel", `Sheet width ${state.frame}px`);
       set("scaleLabel", `Type scale ${Math.round(state.scale * 100)}%`);
@@ -1730,7 +1998,7 @@
       set("mobileScaleLabel", `Mobile type ${Math.round((state.mobileScale || 1) * 100)}%`);
       const readout = document.getElementById("pointsReadout");
       if (readout) {
-        readout.innerHTML = `Now <strong>${pointsTotal()}</strong> points, <strong>${pointsSpent()}</strong> spent, <strong class="${unspent < 0 ? "bad" : ""}">${unspent}</strong> left. At level 10: <strong>${atTen}</strong> points. Full trees: Chief ${chiefMax}, Team lead ${leadMax}, On site ${onsiteMax} (all three ${allThree}). ${atTen >= allThree ? "All three maxed — not realistic at L10." : "Pick where to invest."}`;
+        readout.innerHTML = `Now <strong>${pointsTotal()}</strong> points (${bonus} unlock bonus + leveling), <strong>${pointsSpent()}</strong> spent, <strong class="${unspent < 0 ? "bad" : ""}">${unspent}</strong> left. At level ${MAX_SECRETARY_LEVEL}: <strong>${atMaxLevel}</strong> points. Full trees: Chief ${chiefMax}, Team lead ${leadMax} (${bothMax} total ranks). ${atMaxLevel >= bothMax ? "Enough points to max both trees at MAX level." : "Increase level cap or points/level to max both."}`;
       }
     }
     function on(id, fn) {

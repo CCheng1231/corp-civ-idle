@@ -12,9 +12,21 @@ import {
 } from "../game/secretaryEffects";
 import { officeSiteLabel } from "../game/constants";
 import { secretaryPostedOffice } from "../game/secretaryPosting";
+import { formatNumber } from "../game/constants";
 import { expRequiredForNextLevel, SECRETARY_MAX_LEVEL } from "../game/secretarySkillData";
+import {
+  canResetSecretarySkillRanks,
+  secretarySkillRanksSpent,
+  secretarySkillResetCost,
+  SKILL_RESET_BASE_PER_LEVEL,
+  SKILL_RESET_COST_MAX,
+  SKILL_RESET_COST_MIN,
+  SKILL_RESET_PER_RANK,
+} from "../game/secretarySkillReset";
+import { SecretarySkillLiveSummary } from "./SecretarySkillLiveSummary";
 import { SecretarySkillWorkbook } from "./SecretarySkillWorkbook";
 import {
+  secretaryPortraitSrc,
   secretaryRosterPortraitSrc,
   secretaryTabPortraitSrc,
 } from "../game/secretaryAssets";
@@ -73,6 +85,22 @@ export function SecretaryDetailDialog({
   const roleLine = isChief ? "Chief of Staff" : "Executive secretary";
   const sheetBg = secretaryTabPortraitSrc(secretary.id, state);
   const rosterPortrait = secretaryRosterPortraitSrc(secretary.id, state);
+  const resetCost = secretarySkillResetCost(progress);
+  const resetRefund = secretarySkillRanksSpent(progress);
+  const canReset = canResetSecretarySkillRanks(state, secretary.id);
+  const resetDisabled = resetCost <= 0 || !canReset;
+
+  function confirmResetRanks() {
+    if (resetDisabled) return;
+    const ok = window.confirm(
+      `Reset all skill ranks for $${formatNumber(resetCost)}?\n\nRefund ${resetRefund} skill points. Chief and team-lead identity perks stay.`,
+    );
+    if (!ok) return;
+    dispatch({
+      type: "SECRETARY_RESET_SKILL_RANKS",
+      secretaryId: secretary.id,
+    });
+  }
 
   useLayoutEffect(() => {
     syncAppTopChromeHeight();
@@ -187,18 +215,20 @@ export function SecretaryDetailDialog({
                     })
                   }
                 >
-                  <img
-                    src={secretaryRosterPortraitSrc(secretary.id)}
-                    alt=""
-                    draggable={false}
-                  />
+                  <span className="secretary-detail-skin-thumb">
+                    <img
+                      src={secretaryPortraitSrc(secretary.id)}
+                      alt=""
+                      draggable={false}
+                    />
+                  </span>
                   <span>Default</span>
                 </button>
                 {unlockedSkins.map((skinId) => {
                   const meta = SECRETARY_SKIN_CATALOG.find((e) => e.id === skinId);
                   const src =
                     secretarySkinPortraitSrc(skinId, secretary.id) ??
-                    secretaryRosterPortraitSrc(secretary.id, state);
+                    secretaryPortraitSrc(secretary.id);
                   return (
                     <button
                       key={skinId}
@@ -212,7 +242,9 @@ export function SecretaryDetailDialog({
                         })
                       }
                     >
-                      <img src={src} alt="" draggable={false} />
+                      <span className="secretary-detail-skin-thumb">
+                        <img src={src} alt="" draggable={false} />
+                      </span>
                       <span>{meta?.label ?? skinId}</span>
                     </button>
                   );
@@ -220,6 +252,39 @@ export function SecretaryDetailDialog({
               </div>
             </section>
           ) : null}
+
+          <button
+            type="button"
+            className="btn warn secretary-skill-ranks-reset"
+            disabled={resetDisabled}
+            onClick={confirmResetRanks}
+          >
+            {resetCost > 0
+              ? `Reset skill ranks · $${formatNumber(resetCost)}`
+              : "Reset skill ranks"}
+          </button>
+          <p className="secretary-skill-reset-note">
+            {resetCost <= 0 ? (
+              "No ranks to reset."
+            ) : !canReset ? (
+              <>
+                <span className="bad">
+                  Need ${formatNumber(resetCost)} cash (have $
+                  {formatNumber(state.resources.cash)}).
+                </span>{" "}
+                Refunds <strong>{resetRefund}</strong> skill points · identity
+                perks unchanged.
+              </>
+            ) : (
+              <>
+                Refunds <strong>{resetRefund}</strong> skill points · identity
+                perks unchanged. Cost scales with level and ranks spent (
+                {SKILL_RESET_BASE_PER_LEVEL}×level + {SKILL_RESET_PER_RANK}×ranks,
+                ${formatNumber(SKILL_RESET_COST_MIN)}–$
+                {formatNumber(SKILL_RESET_COST_MAX)}).
+              </>
+            )}
+          </p>
 
           <p className="secretary-skill-tap-hint">
             Tap a skill to spend 1 point and add 1 rank. Ranks stack — see each
@@ -230,6 +295,12 @@ export function SecretaryDetailDialog({
             state={state}
             dispatch={dispatch}
             secretaryId={secretary.id}
+            progress={progress}
+          />
+
+          <SecretarySkillLiveSummary
+            state={state}
+            secretary={secretary}
             progress={progress}
           />
         </div>

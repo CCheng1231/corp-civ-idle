@@ -86,12 +86,16 @@ function stripStaleSecretaryRecruitment(
   const recruitment = state.secretaryRecruitment ?? createInitialSecretaryRecruitment();
   let pendingOffer = recruitment.pendingOffer;
   if (pendingOffer) {
-    const completed = new Set(recruitment.completedMilestones);
-    if (
-      completed.has(pendingOffer.milestoneId) ||
-      !milestoneTriggered(state, pendingOffer.milestoneId)
-    ) {
-      pendingOffer = null;
+    const revealInProgress =
+      pendingOffer.phase === "animating" || pendingOffer.phase === "revealed";
+    if (!revealInProgress) {
+      const completed = new Set(recruitment.completedMilestones);
+      if (
+        completed.has(pendingOffer.milestoneId) ||
+        !milestoneTriggered(state, pendingOffer.milestoneId)
+      ) {
+        pendingOffer = null;
+      }
     }
   }
   const offerQueue = recruitment.offerQueue.filter(

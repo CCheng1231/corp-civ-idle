@@ -774,10 +774,6 @@ export interface SecretaryProgress {
     import("./secretarySkillData").TeamLeadSkillNodeId,
     number
   >;
-  onSiteSkillRanks: Record<
-    import("./secretarySkillData").OnSiteSkillNodeId,
-    number
-  >;
 }
 
 export type SecretaryRecruitMilestoneId =
@@ -1026,8 +1022,12 @@ export type GameAction =
   | {
       type: "SECRETARY_SPEND_SKILL_POINT";
       secretaryId: SecretaryId;
-      tree: "chief" | "teamLead" | "onSite";
+      tree: "chief" | "teamLead";
       nodeId: string;
+    }
+  | {
+      type: "SECRETARY_RESET_SKILL_RANKS";
+      secretaryId: SecretaryId;
     }
   | {
       type: "SECRETARY_SKIN_UNLOCK";

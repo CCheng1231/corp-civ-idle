@@ -6,7 +6,7 @@ import {
   type SkillTreeDef,
 } from "./secretarySkillData";
 
-export type SecretarySkillTreeKey = "chief" | "teamLead" | "onSite";
+export type SecretarySkillTreeKey = "chief" | "teamLead";
 
 export function fmtSkillPct(pct: number): string {
   const n = pct * 100;
@@ -19,11 +19,6 @@ export function fmtSkillPct(pct: number): string {
 
 export function effectTargetLabel(effectKind: string): string {
   if (effectKind === "officeProduction") return "cash & supply";
-  if (effectKind === "onSiteReputation") return "REP";
-  if (effectKind === "onSiteRecruitTime") return "contractor hire time";
-  if (effectKind === "onSiteRecruitCost") return "contractor hire cost";
-  if (effectKind === "onSiteStructureBuildTime") return "structure build time";
-  if (effectKind === "onSiteStructureBuildCost") return "structure build cost";
   if (effectKind === "structureBuildTime") return "structure build time";
   if (effectKind === "structureBuildCost") return "structure build cost";
   if (effectKind === "researchBuildTime") return "research time";
@@ -37,9 +32,6 @@ export function effectTargetLabel(effectKind: string): string {
 }
 
 export function perRankEffectLine(node: SkillNodeDef): string {
-  if (node.effectKind === "onSiteReputation") {
-    return `${fmtSkillPct(node.pctPerRank)} REP per rank`;
-  }
   return `${fmtSkillPct(node.pctPerRank)} per rank · ${effectTargetLabel(node.effectKind)}`;
 }
 
@@ -47,21 +39,15 @@ export function totalEffectLine(rank: number, node: SkillNodeDef): string {
   return `Total ${fmtSkillPct(node.pctPerRank * rank)}`;
 }
 
-export function onSiteDetailSuffix(officeLabel: string): string {
-  return ` · ${officeLabel} only`;
-}
-
 function ranksForTree(
   treeKey: SecretarySkillTreeKey,
   progress: {
     chiefSkillRanks: Record<string, number>;
     teamLeadSkillRanks: Record<string, number>;
-    onSiteSkillRanks: Record<string, number>;
   },
 ): Record<string, number> {
   if (treeKey === "chief") return progress.chiefSkillRanks;
-  if (treeKey === "teamLead") return progress.teamLeadSkillRanks;
-  return progress.onSiteSkillRanks;
+  return progress.teamLeadSkillRanks;
 }
 
 function parentOk(
@@ -170,15 +156,13 @@ export function anySkillTreeMastered(
   progress: {
     chiefSkillRanks: Record<string, number>;
     teamLeadSkillRanks: Record<string, number>;
-    onSiteSkillRanks: Record<string, number>;
   },
   maxLevel: number,
 ): boolean {
   const trees = skillTreesFor(secretaryId);
   return (
     treeFullyMastered(level, trees.chief, progress.chiefSkillRanks, maxLevel) ||
-    treeFullyMastered(level, trees.teamLead, progress.teamLeadSkillRanks, maxLevel) ||
-    treeFullyMastered(level, trees.onSite, progress.onSiteSkillRanks, maxLevel)
+    treeFullyMastered(level, trees.teamLead, progress.teamLeadSkillRanks, maxLevel)
   );
 }
 
@@ -187,7 +171,6 @@ export function treeRanks(
   progress: {
     chiefSkillRanks: Record<string, number>;
     teamLeadSkillRanks: Record<string, number>;
-    onSiteSkillRanks: Record<string, number>;
   },
 ): Record<string, number> {
   return ranksForTree(treeKey, progress);

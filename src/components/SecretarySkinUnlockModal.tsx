@@ -28,8 +28,8 @@ export function SecretarySkinUnlockModal({
   const treeLabel =
     offer.tree === "chief" ? "Chief of Staff" : "Team lead";
 
-  function selectSkin(skinId: SecretaryUnlockableSkinId) {
-    if (shouldSuppressClick()) return;
+  function selectSkin(skinId: SecretaryUnlockableSkinId, fromButton = false) {
+    if (!fromButton && shouldSuppressClick()) return;
     const entry = secretarySkinCatalogEntry(skinId);
     if (!entry.unlockable) return;
     dispatch({ type: "SECRETARY_SKIN_UNLOCK", skinId });
@@ -105,7 +105,7 @@ export function SecretarySkinUnlockModal({
                   disabled={!entry.unlockable}
                   onClick={(event) => {
                     event.stopPropagation();
-                    selectSkin(entry.id);
+                    selectSkin(entry.id, true);
                   }}
                 >
                   {entry.unlockable ? "Unlock" : "Locked"}

@@ -157,19 +157,6 @@ export function teamLeadTreeFullyMastered(
   );
 }
 
-export function onSiteTreeFullyMastered(
-  secretaryId: SecretaryId,
-  progress: SecretaryProgress,
-): boolean {
-  const trees = skillTreesFor(secretaryId);
-  return treeFullyMastered(
-    progress.level,
-    trees.onSite,
-    progress.onSiteSkillRanks,
-    SECRETARY_MAX_LEVEL,
-  );
-}
-
 function progressFor(
   state: Pick<GameState, "secretaryProgress">,
   id: SecretaryId,
@@ -290,16 +277,24 @@ export function commitSecretarySkinUnlock(
   const offer = skins.pendingOffer;
   if (!offer) return state;
   if (!state.secretaryUnlocks[offer.secretaryId]) return state;
-  const unlocked = [...(skins.unlocked[offer.secretaryId] ?? [])];
+  const secretaryId = offer.secretaryId;
+  const unlocked = [...(skins.unlocked[secretaryId] ?? [])];
   if (!unlocked.includes(skinId)) unlocked.push(skinId);
+  const claimedForSecretary = {
+    ...(skins.rewardClaimed[secretaryId] ?? {}),
+    [offer.tree]: true,
+  };
+  for (const deferred of skins.deferredOffers) {
+    if (deferred.secretaryId !== secretaryId) continue;
+    claimedForSecretary[deferred.tree] = true;
+  }
   const rewardClaimed = {
     ...skins.rewardClaimed,
-    [offer.secretaryId]: {
-      ...(skins.rewardClaimed[offer.secretaryId] ?? {}),
-      [offer.tree]: true,
-    },
+    [secretaryId]: claimedForSecretary,
   };
-  let deferredOffers = skins.deferredOffers;
+  let deferredOffers = skins.deferredOffers.filter(
+    (deferred) => deferred.secretaryId !== secretaryId,
+  );
   let pendingOffer: SecretarySkinPendingOffer | null = null;
   if (deferredOffers.length > 0) {
     const [head, ...rest] = deferredOffers;
@@ -310,8 +305,8 @@ export function commitSecretarySkinUnlock(
     ...state,
     secretarySkins: {
       ...skins,
-      unlocked: { ...skins.unlocked, [offer.secretaryId]: unlocked },
-      equipped: { ...skins.equipped, [offer.secretaryId]: skinId },
+      unlocked: { ...skins.unlocked, [secretaryId]: unlocked },
+      equipped: { ...skins.equipped, [secretaryId]: skinId },
       rewardClaimed,
       pendingOffer,
       deferredOffers,
@@ -395,15 +390,11 @@ export function devMaxSecretaryProgress(
   const trees = skillTreesFor(secretaryId);
   const chiefSkillRanks = { ...current.chiefSkillRanks };
   const teamLeadSkillRanks = { ...current.teamLeadSkillRanks };
-  const onSiteSkillRanks = { ...current.onSiteSkillRanks };
   for (const node of trees.chief.nodes) {
     chiefSkillRanks[node.id] = node.maxRank;
   }
   for (const node of trees.teamLead.nodes) {
     teamLeadSkillRanks[node.id] = node.maxRank;
-  }
-  for (const node of trees.onSite.nodes) {
-    onSiteSkillRanks[node.id] = node.maxRank;
   }
   const progress: SecretaryProgress = {
     level: SECRETARY_MAX_LEVEL,
@@ -411,7 +402,6 @@ export function devMaxSecretaryProgress(
     unspentSkillPoints: 0,
     chiefSkillRanks,
     teamLeadSkillRanks,
-    onSiteSkillRanks,
   };
   const withProgress: GameState = {
     ...state,

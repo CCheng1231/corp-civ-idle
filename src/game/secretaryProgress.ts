@@ -2,15 +2,14 @@ import { DEFAULT_CHIEF_OF_STAFF_ID, SECRETARY_IDS } from "./secretaryData";
 import {
   CHIEF_SKILL_NODES,
   emptyChiefSkillRanks,
-  emptyOnSiteSkillRanks,
   emptyTeamLeadSkillRanks,
   expRequiredForNextLevel,
   GACHA_SECRETARY_IDS,
   SECRETARY_MAX_LEVEL,
+  SKILL_POINTS_AT_UNLOCK,
   SKILL_POINTS_PER_LEVEL,
   skillTreesFor,
   TEAM_LEAD_SKILL_NODES,
-  ON_SITE_SKILL_NODES,
   type TeamLeadSkillNodeId,
 } from "./secretarySkillData";
 import {
@@ -18,6 +17,7 @@ import {
   canIncreaseSkillRank,
   type SecretarySkillTreeKey,
 } from "./secretarySkillLogic";
+import { secretarySkillRanksSpent } from "./secretarySkillReset";
 import type {
   GameState,
   SecretaryId,
@@ -26,16 +26,30 @@ import type {
   SecretaryUnlocks,
 } from "./types";
 
+function skillPointsBudgetForLevel(level: number): number {
+  return (
+    SKILL_POINTS_AT_UNLOCK +
+    Math.max(0, level - 1) * SKILL_POINTS_PER_LEVEL
+  );
+}
+
+function sumLegacyOnSiteRanks(raw: Record<string, unknown> | undefined): number {
+  if (!raw || typeof raw !== "object") return 0;
+  const ranks = raw.onSiteSkillRanks;
+  if (!ranks || typeof ranks !== "object") return 0;
+  let spent = 0;
+  for (const val of Object.values(ranks as Record<string, unknown>)) {
+    if (typeof val === "number" && Number.isFinite(val)) {
+      spent += Math.max(0, Math.floor(val));
+    }
+  }
+  return spent;
+}
+
 /** Ensures progress from a partial/old save has all skill rank maps. */
 export function ensureSecretaryProgressShape(
   progress: SecretaryProgress,
 ): SecretaryProgress {
-  if (
-    progress.onSiteSkillRanks &&
-    typeof progress.onSiteSkillRanks === "object"
-  ) {
-    return progress;
-  }
   return normalizeSecretaryProgressEntry(progress);
 }
 
@@ -43,10 +57,9 @@ export function createInitialSecretaryProgress(): SecretaryProgress {
   return {
     level: 1,
     exp: 0,
-    unspentSkillPoints: 0,
+    unspentSkillPoints: SKILL_POINTS_AT_UNLOCK,
     chiefSkillRanks: emptyChiefSkillRanks(),
     teamLeadSkillRanks: emptyTeamLeadSkillRanks(),
-    onSiteSkillRanks: emptyOnSiteSkillRanks(),
   };
 }
 
@@ -75,6 +88,8 @@ export function initializeSecretaryProgressMap(
     if (!unlocks[id]) continue;
     if (!progress[id]) {
       progress[id] = createInitialSecretaryProgress();
+    } else {
+      progress[id] = normalizeSecretaryProgressEntry(progress[id]);
     }
   }
   return progress;
@@ -157,7 +172,7 @@ export function normalizeSecretaryProgressEntry(
     typeof parsed.exp === "number" && Number.isFinite(parsed.exp)
       ? Math.max(0, Math.floor(parsed.exp))
       : base.exp;
-  const unspentSkillPoints =
+  let unspentSkillPoints =
     typeof parsed.unspentSkillPoints === "number" &&
     Number.isFinite(parsed.unspentSkillPoints)
       ? Math.max(0, Math.floor(parsed.unspentSkillPoints))
@@ -176,17 +191,28 @@ export function normalizeSecretaryProgressEntry(
     teamLeadSkillRanks,
     parsed.teamLeadSkillRanks as Record<string, unknown> | undefined,
   );
+
+  unspentSkillPoints += sumLegacyOnSiteRanks(parsed);
+
+  const spent = secretarySkillRanksSpent({
+    level,
+    exp,
+    unspentSkillPoints,
+    chiefSkillRanks,
+    teamLeadSkillRanks,
+  });
+  const budget = skillPointsBudgetForLevel(level);
+  const total = unspentSkillPoints + spent;
+  if (total < budget) {
+    unspentSkillPoints += budget - total;
+  }
+
   return {
     level,
     exp,
     unspentSkillPoints,
     chiefSkillRanks,
     teamLeadSkillRanks,
-    onSiteSkillRanks: normalizeSkillRanks(
-      parsed.onSiteSkillRanks,
-      ON_SITE_SKILL_NODES,
-      emptyOnSiteSkillRanks,
-    ),
   };
 }
 
@@ -349,8 +375,7 @@ function treeKeyToDef(
   tree: SecretarySkillTreeKey,
 ) {
   if (tree === "chief") return trees.chief;
-  if (tree === "teamLead") return trees.teamLead;
-  return trees.onSite;
+  return trees.teamLead;
 }
 
 export function spendSecretarySkillPoint(
@@ -367,11 +392,7 @@ export function spendSecretarySkillPoint(
   if (!node) return state;
 
   const ranks: Record<string, number> =
-    tree === "chief"
-      ? current.chiefSkillRanks
-      : tree === "teamLead"
-        ? current.teamLeadSkillRanks
-        : current.onSiteSkillRanks;
+    tree === "chief" ? current.chiefSkillRanks : current.teamLeadSkillRanks;
   if (
     !canIncreaseSkillRank(
       treeDef,
@@ -390,14 +411,9 @@ export function spendSecretarySkillPoint(
       ...current.chiefSkillRanks,
       [node.id]: nextRank,
     };
-  } else if (tree === "teamLead") {
+  } else {
     nextProgress.teamLeadSkillRanks = {
       ...current.teamLeadSkillRanks,
-      [node.id]: nextRank,
-    };
-  } else {
-    nextProgress.onSiteSkillRanks = {
-      ...current.onSiteSkillRanks,
       [node.id]: nextRank,
     };
   }

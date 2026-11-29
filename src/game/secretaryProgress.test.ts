@@ -8,6 +8,7 @@ import {
 import {
   canResumeSecretaryRecruitment,
   checkSecretaryRecruitmentMilestones,
+  commitSecretaryRecruitment,
   dismissSecretaryRecruitment,
   pickRandomRecruit,
   resumeSecretaryRecruitment,
@@ -68,6 +69,31 @@ describe("secretary recruitment", () => {
     expect(canResumeSecretaryRecruitment(state)).toBe(true);
     state = resumeSecretaryRecruitment(state);
     expect(state.secretaryRecruitment.pendingOffer?.phase).toBe("offer");
+  });
+
+  it("keeps reveal modal open after commit until player dismisses", () => {
+    let state = createInitialState();
+    state = {
+      ...state,
+      branchSites: [
+        {
+          name: "Branch 1",
+          hexKey: "1,0",
+          officeSpaceBase: 12,
+          ownerPlayerId: "local",
+        },
+      ],
+    };
+    state = checkSecretaryRecruitmentMilestones(state);
+    state = commitSecretaryRecruitment(state);
+    expect(state.secretaryRecruitment.pendingOffer?.phase).toBe("animating");
+    expect(state.secretaryRecruitment.completedMilestones).toContain(
+      "recruit_first_branch",
+    );
+    state = checkSecretaryRecruitmentMilestones(state);
+    expect(state.secretaryRecruitment.pendingOffer?.phase).toBe("animating");
+    state = dismissSecretaryRecruitment(state);
+    expect(state.secretaryRecruitment.pendingOffer).toBeNull();
   });
 
   it("queues net worth milestone once", () => {
