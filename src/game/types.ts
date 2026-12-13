@@ -875,11 +875,19 @@ export type GovGrowthReportCoachPhase =
   | "reports_tab"
   | "dismiss_report";
 
+export type GovGrowthResearchDeptRndCoachPhase =
+  | "go_home"
+  | "pick_structure_tab"
+  | "pick_dept_rnd";
+
 export type GovGrowthResearchCoachPhase =
+  | "upgrade_dept_rnd"
   | "open_research"
   | "pick_project";
 
 export type GovGrowthBmCoachPhase = "open_recruit" | "pick_unit" | "pick_queue";
+
+export type GovExecutiveRosterCoachPhase = "return_landing";
 
 export interface GovProgramCalendarState {
   activeDailyQuestId: string | null;
@@ -929,9 +937,15 @@ export interface GovProgramState {
   growthJobCoachPostingId: string | null;
   growthReportCoach: GovGrowthReportCoachPhase | null;
   growthResearchCoach: GovGrowthResearchCoachPhase | null;
+  /** Home → Structure → R&D department before research unlocks. */
+  growthResearchDeptRndCoach: GovGrowthResearchDeptRndCoachPhase | null;
   /** Research card id for step 5 queue coach. */
   growthResearchCoachResearchId: string | null;
   growthBmCoach: GovGrowthBmCoachPhase | null;
+  /** After opening Roster on exec_roster — return to Secretary landing via shortcut double-click. */
+  executiveRosterCoach: GovExecutiveRosterCoachPhase | null;
+  /** Set when player double-clicks Secretary back to landing after the roster check. */
+  executiveRosterReturnCoachDone: boolean;
   growthRecruitFirstQueueCoachDone: boolean;
   /** Queue job row to pulse while structure_queue_coach modal is open. */
   structureQueueCoachJobId: string | null;
@@ -940,6 +954,8 @@ export interface GovProgramState {
   structureQueueCoachRewardSupply: number | null;
   structureQueueCoachRewardConnection: number | null;
   calendar: GovProgramCalendarState;
+  /** Scroll Executive attaché charter into view on Gov't Prog (not persisted). */
+  executiveCharterFocus?: boolean;
 }
 
 export type LogCategory =
@@ -1082,6 +1098,11 @@ export type GameAction =
   | { type: "GOV_DECLINE_GROWTH" }
   | { type: "GOV_SKIP_CHARTER" }
   | { type: "GOV_DISMISS_MODAL" }
+  | { type: "GOV_CLEAR_EXECUTIVE_CHARTER_FOCUS" }
+  | { type: "GOV_ENSURE_GOVT_PROG_OPEN" }
+  | { type: "GOV_OPEN_SECRETARY_JOB_REPORTS" }
+  | { type: "GOV_ENSURE_EXECUTIVE_ROSTER_COACH" }
+  | { type: "GOV_RECONCILE_RESEARCH_COACH_TARGET" }
   | { type: "GOV_ENGAGE_CHARTER"; officeId?: OfficeLocationId }
   | { type: "GOV_CLAIM_DAILY"; now: number }
   | { type: "GOV_MAP_SITE_INSPECTED" }

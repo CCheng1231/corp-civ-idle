@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type Dispatch } from "react";
 import { createPortal } from "react-dom";
 import type { GameAction } from "../game/types";
+import { layoutClampingBounds } from "../hooks/layoutViewport";
 
 interface GovProgramRecruitSetQtyIntroProps {
   dispatch: Dispatch<GameAction>;
@@ -23,10 +24,12 @@ export function GovProgramRecruitSetQtyIntro({
       }
       const r = anchor.getBoundingClientRect();
       const pad = 8;
-      const maxW = Math.min(280, window.innerWidth - pad * 2);
+      const bounds = layoutClampingBounds();
+      const frameW = bounds.right - bounds.left;
+      const maxW = Math.min(280, frameW - pad * 2);
       const left = Math.max(
-        pad,
-        Math.min(r.left, window.innerWidth - maxW - pad),
+        bounds.left + pad,
+        Math.min(r.left, bounds.right - maxW - pad),
       );
       const top = r.bottom + 6;
       setStyle({

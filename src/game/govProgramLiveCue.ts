@@ -4,7 +4,10 @@ import {
   govCurrentExecutiveStep,
   govCurrentGrowthStep,
   govEngageLockActive,
+  govExecutiveRosterReturnCoachVisible,
+  govGrowthJobTutorialEngage,
   govGrowthTrackPaused,
+  govResearchDeptRndGateMet,
 } from "./govProgram";
 import { resolveOfficeLocation } from "./officeSelection";
 import type { GameAction, GameState } from "./types";
@@ -39,7 +42,8 @@ export function govProgramLiveCue(
   if (
     (screen === "job" || screen === "world") &&
     govEngageLockActive(state) &&
-    govGrowthTrackPaused(state)
+    govGrowthTrackPaused(state) &&
+    !govGrowthJobTutorialEngage(state)
   ) {
     return {
       title: "Orientation charter",
@@ -48,12 +52,27 @@ export function govProgramLiveCue(
       action: {
         kind: "game",
         label: "Gov't Prog",
-        action: { type: "SET_SECRETARY_PANEL", panel: "govProgram" },
+        action: {
+          type: "SET_SECRETARY_PANEL",
+          panel: "govProgram",
+        },
       },
     };
   }
 
   const exec = govCurrentExecutiveStep(state);
+  if (
+    screen === "roster" &&
+    govExecutiveRosterReturnCoachVisible(state) &&
+    (exec?.stepId === "exec_roster" || exec?.stepId === "exec_charter_engage")
+  ) {
+    return {
+      title: exec?.stepId === "exec_charter_engage" ? "Charter contract" : exec!.title,
+      instruction:
+        "Confirm Xaihi appears on the roster, then double-click Secretary in the shortcut bar to return to the main screen.",
+    };
+  }
+
   if (exec?.stepId === "exec_chief_switch" && screen === "roster") {
     return {
       title: exec.title,
@@ -118,6 +137,23 @@ export function govProgramLiveCue(
         action: { kind: "local", label: "Job reports", id: "job-reports" },
       };
     case "growth_research":
+      if (!govResearchDeptRndGateMet(state)) {
+        if (screen !== "operations") return null;
+        return {
+          title: growth.title,
+          instruction:
+            "Upgrade Department of R&D at HQ to Lv 1, then queue research.",
+          action: {
+            kind: "game",
+            label: "Structure",
+            action: {
+              type: "SET_VIEW",
+              view: "operations",
+              structureFocusStructureId: "dept_rnd",
+            },
+          },
+        };
+      }
       if (screen !== "research") return null;
       return {
         title: growth.title,

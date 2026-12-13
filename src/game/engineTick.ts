@@ -13,6 +13,7 @@ import {
   ownedOfficeIds
 } from "./branchSites";
 import { appendActivityLogs } from "./logbook";
+import { govReconcileExecutiveTrack } from "./govProgram";
 import {
   clampResourcesToCaps,
   computeResourceCaps,
@@ -80,7 +81,7 @@ export function finalizeLoadedState(state: GameState, now: number): GameState {
     next,
     awaySec,
   );
-  return next;
+  return govReconcileExecutiveTrack(next);
 }
 
 /** True when a remote online load already ran catch-up (skip duplicate finalize on LOAD). */

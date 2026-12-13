@@ -472,9 +472,10 @@ export function SettingsView({ state, dispatch, session }: SettingsViewProps) {
           </div>
         </div>
         <p className="muted setting-hint">
-          Override layout for UI testing. Mobile locks the UI to a Galaxy S24
-          frame (360×780 CSS · 1080×2340 @3×), bottom nav, and phone
-          breakpoints, scaled to fit your window.
+          Override layout for UI testing. Mobile (on a desktop browser) keeps the
+          S24 frame at any window size. Auto on desktop always uses the desktop
+          layout until you pick Mobile. On a real phone, Auto and Mobile behave
+          as before.
         </p>
       </section>
 

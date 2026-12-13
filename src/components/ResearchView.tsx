@@ -27,7 +27,10 @@ import {
 import { ProgressionCatalogInfoDialog } from "./ProgressionCatalogInfoDialog";
 import { ProgressionCatalogToolbar } from "./ProgressionCatalogToolbar";
 import { GovProgramLiveCue } from "./GovProgramLiveCue";
-import { govResearchCoachPickActive } from "../game/govProgram";
+import {
+  govResearchCoachPickActive,
+  govResearchCoachQueueTargetId,
+} from "../game/govProgram";
 import { GovProgramResearchQueueIntro } from "./GovProgramResearchQueueIntro";
 import { ProgressionTabStickyChrome } from "./ProgressionTabStickyChrome";
 import { CompactQueueHeading } from "./CompactQueueHeading";
@@ -176,6 +179,10 @@ export function ResearchView({ state, dispatch }: ResearchViewProps) {
     setCategoryOpen(seeded);
   }, [office]);
 
+  useEffect(() => {
+    dispatch({ type: "GOV_RECONCILE_RESEARCH_COACH_TARGET" });
+  }, [dispatch]);
+
   const focusResearchId = state.researchFocusResearchId ?? null;
   const focusResearchCategory = focusResearchId
     ? (RESEARCH.find((r) => r.id === focusResearchId)?.category ?? null)
@@ -209,6 +216,38 @@ export function ResearchView({ state, dispatch }: ResearchViewProps) {
       window.clearTimeout(clearId);
     };
   }, [focusResearchId, focusCategoryReady, dispatch]);
+
+  const researchCoachTargetId = govResearchCoachQueueTargetId(state);
+  const researchCoachCategory = researchCoachTargetId
+    ? (RESEARCH.find((r) => r.id === researchCoachTargetId)?.category ?? null)
+    : null;
+  const researchCoachCategoryReady =
+    researchCoachCategory != null &&
+    categoryOpen[researchCoachCategory] === true;
+
+  useEffect(() => {
+    if (!researchCoachTargetId || !researchCoachCategory) return;
+    setCategoryOpen((prev) => ({ ...prev, [researchCoachCategory]: true }));
+    setResearchCategoryOpen(office, researchCoachCategory, true);
+  }, [researchCoachTargetId, researchCoachCategory, office]);
+
+  useEffect(() => {
+    if (!researchCoachTargetId || !researchCoachCategoryReady) return;
+
+    const anchorId = `gov-coach-anchor-research-queue-${researchCoachTargetId}`;
+    const cancelAnchor = scrollProgressionCardIntoViewWhenReady(anchorId, {
+      align: "comfortable",
+      behavior: "auto",
+    });
+    const cancelCard = scrollProgressionCardIntoViewWhenReady(
+      `research-card-${researchCoachTargetId}`,
+      { align: "comfortable", behavior: "auto" },
+    );
+    return () => {
+      cancelAnchor();
+      cancelCard();
+    };
+  }, [researchCoachTargetId, researchCoachCategoryReady, hideCompleted]);
 
   function openResearchDetail(research: ResearchDefinition) {
     setDetailResearch(research);
@@ -513,6 +552,11 @@ export function ResearchView({ state, dispatch }: ResearchViewProps) {
         ) : null}
         <button
           type="button"
+          id={
+            researchCoachQueue
+              ? `gov-coach-anchor-research-queue-${research.id}`
+              : undefined
+          }
           className="btn"
           disabled={disabled}
           onClick={() =>

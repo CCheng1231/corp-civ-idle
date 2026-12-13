@@ -6,6 +6,7 @@ import {
   pendingJobReports,
 } from "../game/secretaryBriefing";
 import type { GameAction, GameState } from "../game/types";
+import { scrollGovJobReportCoachAnchor } from "./govProgramCoachScroll";
 import { JobBoard } from "./JobBoard";
 
 function coachJobReportsTabActive(state: GameState): boolean {
@@ -67,6 +68,12 @@ export function SecretaryBriefing({
       setExpandedReportId(null);
     }
   }, [jobReports, expandedReportId]);
+
+  useEffect(() => {
+    if (!coachDismissFirst || workTab !== "reports") return;
+    const run = () => scrollGovJobReportCoachAnchor("gov-coach-anchor-job-report-dismiss");
+    requestAnimationFrame(() => requestAnimationFrame(run));
+  }, [coachDismissFirst, workTab, jobReports.length]);
 
   function openJobLogbook() {
     dispatch({

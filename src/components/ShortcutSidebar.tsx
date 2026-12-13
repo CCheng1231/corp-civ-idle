@@ -13,6 +13,7 @@ import {
   isHomeHubMainView,
   isSecretaryHubActiveView,
 } from "../game/hubNavigation";
+import { govExecutiveRosterReturnCoachVisible } from "../game/govProgram";
 
 const SECRETARY_HUB_VIEWS: MainView[] = ["secretary", "office"];
 
@@ -165,6 +166,17 @@ export function ShortcutSidebar({
       return current;
     });
   }, [mobileNav, state.view]);
+
+  useEffect(() => {
+    if (!mobileNav || !govExecutiveRosterReturnCoachVisible(state)) return;
+    const i = PRIMARY_SHORTCUTS.findIndex((item) => item.view === "secretary");
+    if (i < 0) return;
+    setShiftIndex((current) => {
+      if (i < current) return i;
+      if (i >= current + MOBILE_VISIBLE) return i - MOBILE_VISIBLE + 1;
+      return current;
+    });
+  }, [mobileNav, state]);
 
   const finishDrag = (clientX: number) => {
     const pointer = pointerRef.current;

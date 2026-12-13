@@ -53,8 +53,8 @@ import {
 import { structureProgressionLockNav } from "../game/progressionLockNav";
 import { scrollProgressionCardIntoViewWhenReady } from "../utils/progressionFocusScroll";
 import {
-  govStructureCoachTargetCategory,
   govStructureCoachTargetId,
+  govResearchDeptRndStructureCoachTargetId,
 } from "../game/govProgram";
 import {
   formatPreviewDelta,
@@ -308,8 +308,18 @@ export function OfficeStructurePanel({
     return seeded;
   });
   const focusStructureId = state.structureFocusStructureId ?? null;
-  const coachTargetId = govStructureCoachTargetId(state, officeId);
-  const coachTargetCategory = govStructureCoachTargetCategory(state, officeId);
+  const coachTargetId =
+    govStructureCoachTargetId(state, officeId) ??
+    govResearchDeptRndStructureCoachTargetId(state, officeId);
+  const coachTargetCategory = (() => {
+    const structureId = coachTargetId;
+    if (!structureId) return null;
+    try {
+      return getStructureDefinition(structureId).category;
+    } catch {
+      return null;
+    }
+  })();
   const focusStructureCategory = (() => {
     if (!focusStructureId) return null;
     try {

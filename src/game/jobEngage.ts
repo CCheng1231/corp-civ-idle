@@ -10,7 +10,7 @@ import {
   totalAssigned,
 } from "./unitEffects";
 import { applyOfficeCost, canAffordAtOffice } from "./constants";
-import { govEngageLockActive } from "./govProgram";
+import { govEngageLockActive, govGrowthJobTutorialEngage } from "./govProgram";
 import { resolveOfficeLocation } from "./officeSelection";
 import { applyTeamLeadTravelSupplyCost } from "./secretaryEffects";
 import { canAssignTeamLead } from "./secretaryTeamLead";
@@ -45,7 +45,9 @@ export function engageJobPosting(
   now: number,
   teamLeadSecretaryId?: SecretaryId | null,
 ): GameState {
-  if (govEngageLockActive(state)) return state;
+  if (govEngageLockActive(state) && !govGrowthJobTutorialEngage(state, postingId)) {
+    return state;
+  }
   if (!canEngageMoreJobs(state)) return state;
   const posting = postingById(state, postingId);
   if (!posting || posting.status !== "open") return state;
@@ -144,7 +146,10 @@ export function validateEngagementAssignment(
   crewAssigned: UnitAssignment,
   teamLeadSecretaryId?: SecretaryId | null,
 ): string | null {
-  if (govEngageLockActive(state)) {
+  if (
+    govEngageLockActive(state) &&
+    !govGrowthJobTutorialEngage(state, postingId)
+  ) {
     return "Government charter in progress (Secretary → Gov't Prog)";
   }
   if (!canEngageMoreJobs(state)) {

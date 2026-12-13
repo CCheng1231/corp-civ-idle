@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type Dispatch } from "react";
 import { createPortal } from "react-dom";
 import type { GameAction } from "../game/types";
+import { rectInHostLayout } from "../hooks/layoutViewport";
 
 function coachShellElement(): HTMLElement | null {
   return (
@@ -27,14 +28,15 @@ export function GovProgramMapFilterIntro({
         setStyle(null);
         return;
       }
-      const hostRect = host.getBoundingClientRect();
-      const r = anchor.getBoundingClientRect();
       const local = host !== document.body;
       const pad = 8;
+      const r = local
+        ? rectInHostLayout(anchor.getBoundingClientRect(), host)
+        : anchor.getBoundingClientRect();
       const frameW = local ? host.clientWidth : window.innerWidth;
       const maxW = Math.min(300, frameW - pad * 2);
-      const anchorLeft = local ? r.left - hostRect.left : r.left;
-      const anchorBottom = local ? r.bottom - hostRect.top : r.bottom;
+      const anchorLeft = r.left;
+      const anchorBottom = r.bottom;
       const left = Math.max(pad, Math.min(anchorLeft, frameW - maxW - pad));
       const top = anchorBottom + 8;
       setStyle({

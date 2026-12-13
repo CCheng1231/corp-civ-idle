@@ -31,6 +31,7 @@ import { appendActivityLogs } from "./logbook";
 import { pendingJobReports } from "./secretaryBriefing";
 import {
   RESEARCH,
+  deptRndLevel,
   isResearchQueueFull,
   isResearchQueued,
   isResearchUnlocked,
@@ -50,6 +51,7 @@ import type {
   GameState,
   GovProgramState,
   OfficeLocationId,
+  ResearchId,
   StructureDefinition,
   StructureId,
   UnitAssignment,
@@ -122,8 +124,11 @@ export function createInitialGovProgram(): GovProgramState {
     growthJobCoachPostingId: null,
     growthReportCoach: null,
     growthResearchCoach: null,
+    growthResearchDeptRndCoach: null,
     growthResearchCoachResearchId: null,
     growthBmCoach: null,
+    executiveRosterCoach: null,
+    executiveRosterReturnCoachDone: false,
     growthRecruitFirstQueueCoachDone: false,
     calendar: {
       activeDailyQuestId: GOV_DAILY_QUESTS[0]?.questId ?? null,
@@ -282,9 +287,16 @@ export function normalizeGovProgram(
         ? parsed.growthReportCoach
         : null,
     growthResearchCoach:
+      parsed.growthResearchCoach === "upgrade_dept_rnd" ||
       parsed.growthResearchCoach === "open_research" ||
       parsed.growthResearchCoach === "pick_project"
         ? parsed.growthResearchCoach
+        : null,
+    growthResearchDeptRndCoach:
+      parsed.growthResearchDeptRndCoach === "go_home" ||
+      parsed.growthResearchDeptRndCoach === "pick_structure_tab" ||
+      parsed.growthResearchDeptRndCoach === "pick_dept_rnd"
+        ? parsed.growthResearchDeptRndCoach
         : null,
     growthResearchCoachResearchId:
       typeof parsed.growthResearchCoachResearchId === "string"
@@ -296,6 +308,12 @@ export function normalizeGovProgram(
       parsed.growthBmCoach === "pick_queue"
         ? parsed.growthBmCoach
         : null,
+    executiveRosterCoach:
+      parsed.executiveRosterCoach === "return_landing"
+        ? "return_landing"
+        : null,
+    executiveRosterReturnCoachDone:
+      parsed.executiveRosterReturnCoachDone === true,
     calendar: {
       ...base.calendar,
       activeDailyQuestId:
@@ -400,6 +418,40 @@ export function govEngageLockActive(state: GameState): boolean {
   return true;
 }
 
+/** Growth-job map tutorial may send this contract even while the charter lock is on. */
+export function govGrowthJobTutorialEngage(
+  state: GameState,
+  postingId?: string,
+): boolean {
+  const g = gp(state);
+  if (
+    g.growthStepId !== "growth_job" ||
+    !g.growthAccepted ||
+    g.growthDeclined ||
+    g.growthCompletedStepIds.includes("growth_job")
+  ) {
+    return false;
+  }
+  const phase = g.growthJobCoach;
+  if (
+    phase !== "map_send" &&
+    phase !== "map_engage_open" &&
+    phase !== "map_engage_intro" &&
+    phase !== "map_engage_crew_qty" &&
+    phase !== "map_engage"
+  ) {
+    return false;
+  }
+  if (
+    postingId &&
+    g.growthJobCoachPostingId &&
+    postingId !== g.growthJobCoachPostingId
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function govGrowthTrackReplayActive(state: GameState): boolean {
   const g = gp(state);
   return (
@@ -413,6 +465,48 @@ export function govGrowthTrackReplayActive(state: GameState): boolean {
 export function govGrowthTrackPaused(state: GameState): boolean {
   if (govGrowthTrackReplayActive(state)) return false;
   return govEngageLockActive(state);
+}
+
+/** Open Secretary → Gov't Prog (not landing). Optionally spotlight the charter block. */
+/** Secretary → Job, Reports sub-tab (after-action reports). */
+export function govOpenSecretaryJobReportsTab(state: GameState): GameState {
+  const g = gp(state);
+  return {
+    ...withGov(state, {
+      ...g,
+      growthReportCoach: "reports_tab",
+      pendingModal: null,
+    }),
+    view: "office",
+    secretaryHubResume: "job",
+    jobFocusPostingId: null,
+  };
+}
+
+export function govOpenGovProgramPanel(
+  state: GameState,
+  focusCharter = false,
+): GameState {
+  let next: GameState = {
+    ...state,
+    view: "secretary",
+    secretaryPanel: "govProgram",
+    secretaryHubResume: "govProgram",
+  };
+  next = govOnOpenGovProgram(next);
+  if (focusCharter && govEngageLockActive(next)) {
+    const exec = govCurrentExecutiveStep(next);
+    if (exec?.stepId === "exec_charter_engage") {
+      next = withGov(next, { ...gp(next), executiveCharterFocus: true });
+    }
+  }
+  return next;
+}
+
+export function govClearExecutiveCharterFocus(state: GameState): GameState {
+  const g = gp(state);
+  if (!g.executiveCharterFocus) return state;
+  return withGov(state, { ...g, executiveCharterFocus: false });
 }
 
 export function govExecutiveTrackActive(state: GameState): boolean {
@@ -499,6 +593,45 @@ function completeGrowthStep(state: GameState, stepId: string): GameState {
     });
   }
   return result;
+}
+
+/** After load or when roster hits 10 — start executive track if needed. */
+export function govReconcileExecutiveTrack(state: GameState): GameState {
+  let next = maybeStartExecutiveAtTen(state);
+  return govReconcileExecutiveRosterCoach(next);
+}
+
+function govReconcileExecutiveRosterCoach(state: GameState): GameState {
+  return govEnsureExecutiveRosterCoach(state);
+}
+
+function govExecutiveRosterReturnTutorialStep(stepId: string | null): boolean {
+  return stepId === "exec_roster" || stepId === "exec_charter_engage";
+}
+
+/** Opened Roster during roster check — coach return-to-landing via Secretary shortcut. */
+export function govEnsureExecutiveRosterCoach(state: GameState): GameState {
+  const g = gp(state);
+  if (g.executiveRosterReturnCoachDone) return state;
+  if (state.view !== "secretary" || state.secretaryPanel !== "roster") {
+    return state;
+  }
+  if (!govExecutiveRosterReturnTutorialStep(g.executiveStepId)) return state;
+  if (g.executiveRosterCoach === "return_landing") return state;
+  return withGov(state, { ...g, executiveRosterCoach: "return_landing" });
+}
+
+export function govExecutiveRosterReturnCoachVisible(
+  state: GameState,
+): boolean {
+  const g = gp(state);
+  if (g.executiveRosterReturnCoachDone) return false;
+  if (g.executiveRosterCoach === "return_landing") return true;
+  return (
+    state.view === "secretary" &&
+    state.secretaryPanel === "roster" &&
+    govExecutiveRosterReturnTutorialStep(g.executiveStepId)
+  );
 }
 
 function maybeStartExecutiveAtTen(state: GameState): GameState {
@@ -630,11 +763,7 @@ export function govDismissIntroModal(state: GameState): GameState {
     ) {
       next = completeGrowthStep(next, "growth_structure");
     }
-    return {
-      ...next,
-      view: "secretary",
-      secretaryPanel: "govProgram",
-    };
+    return govOpenGovProgramPanel(next);
   }
   if (g.pendingModal === "recruit_set_qty_intro") {
     g.pendingModal = null;
@@ -673,11 +802,7 @@ export function govDismissIntroModal(state: GameState): GameState {
     ) {
       next = completeGrowthStep(next, "growth_recruit_push");
     }
-    return {
-      ...next,
-      view: "secretary",
-      secretaryPanel: "govProgram",
-    };
+    return govOpenGovProgramPanel(next);
   }
   if (g.pendingModal === "research_queue_intro") {
     g.pendingModal = null;
@@ -685,21 +810,13 @@ export function govDismissIntroModal(state: GameState): GameState {
     return evaluateGrowthObjectives(withGov(state, g));
   }
   if (g.pendingModal === "growth_report_intro") {
-    g.pendingModal = null;
-    let next = withGov(state, {
-      ...g,
-      growthReportCoach: "open_secretary",
-    });
-  return govAfterGrowthPathCoachViewChange(state, next);
+    return govOpenSecretaryJobReportsTab(state);
   }
   if (g.pendingModal === "growth_research_intro") {
-    const target = govResearchCoachTargetId(state);
     g.pendingModal = null;
-    let next = withGov(state, {
-      ...g,
-      growthResearchCoach: "open_research",
-      growthResearchCoachResearchId: target,
-    });
+    const init = govGrowthResearchCoachInitial(state);
+    let next = withGov(state, { ...g, ...init });
+    next = govAfterResearchDeptRndCoachViewChange(state, next);
     return govAfterGrowthPathCoachViewChange(state, next);
   }
   if (g.pendingModal === "growth_bm_hint_intro") {
@@ -735,6 +852,9 @@ export function govDismissIntroModal(state: GameState): GameState {
         next = evaluateGrowthObjectives(next);
       }
     }
+    if (govEngageLockActive(next)) {
+      return govOpenGovProgramPanel(next, true);
+    }
     return { ...next, view: "world" };
   }
   if (g.pendingModal === "growth_step_coach") {
@@ -756,6 +876,9 @@ export function govDismissIntroModal(state: GameState): GameState {
       next = completeGrowthStep(next, stepId);
     }
     next = evaluateGrowthObjectives(next);
+    if (govEngageLockActive(next)) {
+      return govOpenGovProgramPanel(next, true);
+    }
     const stayOnWorld =
       completedStep === "growth_job" || state.view === "world";
     return {
@@ -862,6 +985,184 @@ export function govStructureNavCoachCue(
     };
   }
   return null;
+}
+
+export function govResearchDeptRndGateMet(state: GameState): boolean {
+  return deptRndLevel(state) >= 1;
+}
+
+function govGrowthResearchCoachInitial(
+  state: GameState,
+): Pick<
+  GameState["govProgram"],
+  | "growthResearchCoach"
+  | "growthResearchDeptRndCoach"
+  | "growthResearchCoachResearchId"
+> {
+  if (!govResearchDeptRndGateMet(state)) {
+    return {
+      growthResearchCoach: "upgrade_dept_rnd",
+      growthResearchDeptRndCoach: "go_home",
+      growthResearchCoachResearchId: null,
+    };
+  }
+  return {
+    growthResearchCoach: "open_research",
+    growthResearchDeptRndCoach: null,
+    growthResearchCoachResearchId: govResearchCoachTargetId(state),
+  };
+}
+
+export function govAdvanceResearchDeptRndWhenReady(
+  state: GameState,
+): GameState {
+  const g = gp(state);
+  if (g.growthResearchCoach !== "upgrade_dept_rnd") return state;
+  if (!govResearchDeptRndGateMet(state)) return state;
+  let next = withGov(state, {
+    ...g,
+    growthResearchCoach: "open_research",
+    growthResearchDeptRndCoach: null,
+    growthResearchCoachResearchId: govResearchCoachTargetId(state),
+  });
+  return govAfterGrowthPathCoachViewChange(state, next);
+}
+
+export function govAfterResearchDeptRndCoachViewChange(
+  _prev: GameState,
+  next: GameState,
+): GameState {
+  const g = gp(next);
+  if (
+    g.growthDeclined ||
+    !g.growthAccepted ||
+    g.growthStepId !== "growth_research" ||
+    g.growthResearchCoach !== "upgrade_dept_rnd" ||
+    !g.growthResearchDeptRndCoach
+  ) {
+    return next;
+  }
+  if (g.growthResearchDeptRndCoach === "go_home") {
+    const onHome =
+      next.view === "overview" || isHomeHubMainView(next.view);
+    if (!onHome) return next;
+    const nextPhase =
+      next.view === "operations"
+        ? "pick_dept_rnd"
+        : "pick_structure_tab";
+    return withGov(next, { ...g, growthResearchDeptRndCoach: nextPhase });
+  }
+  if (
+    g.growthResearchDeptRndCoach === "pick_structure_tab" &&
+    next.view === "operations"
+  ) {
+    return withGov(next, { ...g, growthResearchDeptRndCoach: "pick_dept_rnd" });
+  }
+  return next;
+}
+
+export function govResearchDeptRndNavCoachCue(
+  state: GameState,
+): GovCoachSpotlightCue | null {
+  const g = gp(state);
+  if (g.growthResearchCoach !== "upgrade_dept_rnd" || !g.growthResearchDeptRndCoach) {
+    return null;
+  }
+  if (g.growthResearchDeptRndCoach === "go_home") {
+    return {
+      anchorId: "gov-coach-anchor-home",
+      message: "Tap Home in the shortcut bar.",
+    };
+  }
+  if (g.growthResearchDeptRndCoach === "pick_structure_tab") {
+    if (state.view === "overview" && state.homePanel === "landing") {
+      return {
+        anchorId: "gov-coach-anchor-home-structure",
+        message: "Open Structure to upgrade Department of R&D at HQ.",
+      };
+    }
+    return {
+      anchorId: "gov-coach-anchor-home-section",
+      message: "In Section, choose Structure.",
+    };
+  }
+  return null;
+}
+
+export function govResearchDeptRndCoachPickActive(state: GameState): boolean {
+  const g = gp(state);
+  return (
+    g.growthResearchCoach === "upgrade_dept_rnd" &&
+    g.growthResearchDeptRndCoach === "pick_dept_rnd" &&
+    g.growthStepId === "growth_research" &&
+    g.growthAccepted &&
+    !g.growthDeclined
+  );
+}
+
+export function govResearchDeptRndStructureCoachTargetId(
+  state: GameState,
+  _officeId: OfficeLocationId,
+): StructureId | null {
+  if (!govResearchDeptRndCoachPickActive(state)) return null;
+  return "dept_rnd";
+}
+
+export function govResearchDeptRndUpgradeCoachCue(
+  state: GameState,
+): GovCoachSpotlightCue | null {
+  if (!govResearchDeptRndCoachPickActive(state)) return null;
+  if (state.view !== "operations") return null;
+  const officeId = resolveOfficeLocation(state);
+  const structure = getStructureDefinition("dept_rnd");
+  const queueFull = isStructureQueueFull(state, officeId);
+  if (
+    structureCoachCanQueue(state, officeId, structure, queueFull)
+  ) {
+    return {
+      anchorId: "structure-card-dept_rnd",
+      message:
+        "Upgrade Department of R&D to Lv 1 — research unlocks once this build finishes.",
+    };
+  }
+  if (
+    isStructureQueuedAt(state, officeId, "dept_rnd") &&
+    !govResearchDeptRndGateMet(state)
+  ) {
+    return {
+      anchorId: "structure-card-dept_rnd",
+      relaxed: true,
+      message:
+        "R&D department is queued or building — wait for Lv 1, then queue research.",
+      dismissible: true,
+      dismissLabel: "OK",
+    };
+  }
+  return {
+    anchorId: "structure-card-dept_rnd",
+    relaxed: true,
+    message:
+      "Department of R&D — upgrade when you can afford it; research needs this at Lv 1.",
+    dismissible: true,
+    dismissLabel: "OK",
+  };
+}
+
+export function govResearchDeptRndBuildWaitCoachCue(
+  state: GameState,
+): GovCoachSpotlightCue | null {
+  const g = gp(state);
+  if (g.growthResearchCoach !== "upgrade_dept_rnd") return null;
+  if (g.growthResearchDeptRndCoach) return null;
+  if (govResearchDeptRndGateMet(state)) return null;
+  return {
+    anchorId: "gov-coach-anchor-resource-bar",
+    relaxed: true,
+    message:
+      "Department of R&D is building — research unlocks when it reaches Lv 1.",
+    dismissible: true,
+    dismissLabel: "OK",
+  };
 }
 
 export function govStructureUpgradeCoachCue(
@@ -1677,9 +1978,24 @@ export function govStructureCoachTargetCategory(
 }
 
 export function govOnOpenRoster(state: GameState): GameState {
+  return govEnsureExecutiveRosterCoach(state);
+}
+
+export function govOnSecretaryLandingAfterRosterCoach(
+  state: GameState,
+): GameState {
   const g = gp(state);
-  if (g.executiveStepId !== "exec_roster") return state;
-  return completeExecutiveStep(state, "exec_roster", { cash: 100, supply: 50 });
+  if (g.executiveRosterCoach !== "return_landing") return state;
+  let next = withGov(state, {
+    ...g,
+    executiveRosterCoach: null,
+    executiveRosterReturnCoachDone: true,
+  });
+  if (g.executiveStepId !== "exec_roster") return next;
+  return completeExecutiveStep(next, "exec_roster", {
+    cash: 100,
+    supply: 50,
+  });
 }
 
 export function govOnChiefSelected(state: GameState): GameState {
@@ -1855,11 +2171,13 @@ function govReenterGrowthStepAfterInterrupt(
     case "growth_report":
       g.growthReportCoach = "open_secretary";
       break;
-    case "growth_research":
-      g.growthResearchCoach = "open_research";
-      g.growthResearchCoachResearchId =
-        govResearchCoachTargetId(state) ?? null;
+    case "growth_research": {
+      const init = govGrowthResearchCoachInitial(state);
+      g.growthResearchCoach = init.growthResearchCoach;
+      g.growthResearchDeptRndCoach = init.growthResearchDeptRndCoach;
+      g.growthResearchCoachResearchId = init.growthResearchCoachResearchId;
       break;
+    }
     case "growth_bm_hired":
       g.growthBmCoach = "open_recruit";
       break;
@@ -1910,6 +2228,7 @@ function clearGovCoachTransient(g: GameState["govProgram"]) {
   g.growthJobCoachPostingId = null;
   g.growthReportCoach = null;
   g.growthResearchCoach = null;
+  g.growthResearchDeptRndCoach = null;
   g.growthResearchCoachResearchId = null;
   g.growthBmCoach = null;
   g.growthRecruitFirstQueueCoachDone = false;
@@ -1969,6 +2288,7 @@ export function govResetGrowthTrackAtStep(
   }
   if (stepId === "growth_research") {
     g.growthResearchCoach = null;
+    g.growthResearchDeptRndCoach = null;
     g.growthResearchCoachResearchId = null;
     g.pendingModal = "growth_research_intro";
   }
@@ -2075,6 +2395,23 @@ export function govAfterStructureQueueChange(
     });
     return next;
   }
+  if (
+    g.growthStepId === "growth_research" &&
+    g.growthResearchCoach === "upgrade_dept_rnd" &&
+    locationId === "hq" &&
+    queued?.structureId === "dept_rnd"
+  ) {
+    next = withGov(next, {
+      ...gp(next),
+      growthResearchDeptRndCoach: null,
+      pendingModal: "structure_queue_intro",
+      structureQueueCoachJobId: queued.jobId,
+      structureQueueCoachRewardCash: null,
+      structureQueueCoachRewardSupply: null,
+      structureQueueCoachRewardConnection: null,
+    });
+    return next;
+  }
   return evaluateGrowthObjectives(next);
 }
 
@@ -2121,7 +2458,7 @@ export function govAfterSimulatedTime(
       !beforeIds.has(entry.id) && entry.category === "structure_complete",
   );
   if (!newComplete) return after;
-  return evaluateGrowthObjectives(after);
+  return govAdvanceResearchDeptRndWhenReady(evaluateGrowthObjectives(after));
 }
 
 function govGrowthJobMapEngageCoachActive(g: GameState["govProgram"]): boolean {
@@ -2239,9 +2576,21 @@ export function buildCharterCrewAssignment(
   const assignment: UnitAssignment = {};
   let assigned = 0;
   const need = GOV_CHARTER_JOB.minCrew;
+  const reservedOnJobs = new Map<string, number>();
+  for (const engagement of state.jobEngagements) {
+    if (engagement.officeId !== officeId) continue;
+    for (const [unitId, count] of Object.entries(engagement.crewAssigned)) {
+      if (!unitId || !count) continue;
+      reservedOnJobs.set(
+        unitId,
+        (reservedOnJobs.get(unitId) ?? 0) + count,
+      );
+    }
+  }
   for (const [unitId, count] of Object.entries(roster)) {
     if (assigned >= need) break;
-    const available = count ?? 0;
+    const rosterCount = count ?? 0;
+    const available = Math.max(0, rosterCount - (reservedOnJobs.get(unitId) ?? 0));
     if (available <= 0) continue;
     const take = Math.min(available, need - assigned);
     assignment[unitId as keyof UnitAssignment] = take;
@@ -2345,36 +2694,76 @@ function govGrowthStepCoachBlocked(g: GovProgramState, stepId: string): boolean 
   );
 }
 
+function govResearchCoachTargetQueueable(
+  state: GameState,
+  researchId: ResearchId,
+): boolean {
+  const office = resolveOfficeLocation(state);
+  if (isResearchQueueFull(state, office)) return false;
+  const research = RESEARCH.find((r) => r.id === researchId);
+  if (!research) return false;
+  const level = state.researchLevels[researchId] ?? 0;
+  if (level >= research.maxLevel) return false;
+  if (!isResearchUnlocked(state, research)) return false;
+  if (isResearchQueued(state, researchId)) return false;
+  const cost = researchCost(state, researchId);
+  return canAffordAtOffice(state, office, cost);
+}
+
+/** First unlocked research the player can afford to queue at the selected office. */
 export function govResearchCoachTargetId(state: GameState): string | null {
   const office = resolveOfficeLocation(state);
   if (isResearchQueueFull(state, office)) return null;
   for (const research of RESEARCH) {
-    const level = state.researchLevels[research.id] ?? 0;
-    if (level >= research.maxLevel) continue;
-    if (!isResearchUnlocked(state, research)) continue;
-    if (isResearchQueued(state, research.id)) continue;
-    const cost = researchCost(state, research.id);
-    if (canAffordAtOffice(state, office, cost)) return research.id;
+    if (govResearchCoachTargetQueueable(state, research.id)) {
+      return research.id;
+    }
   }
-  for (const research of RESEARCH) {
-    const level = state.researchLevels[research.id] ?? 0;
-    if (level >= research.maxLevel) continue;
-    if (!isResearchUnlocked(state, research)) continue;
-    if (isResearchQueued(state, research.id)) continue;
-    return research.id;
+  return null;
+}
+
+export function govEffectiveResearchCoachTargetId(
+  state: GameState,
+): string | null {
+  const g = gp(state);
+  if (
+    g.growthResearchCoach !== "pick_project" &&
+    !(g.growthResearchCoach === "open_research" && state.view === "research")
+  ) {
+    return null;
   }
-  return RESEARCH[0]?.id ?? null;
+  const stored = g.growthResearchCoachResearchId as ResearchId | null;
+  if (stored && govResearchCoachTargetQueueable(state, stored)) {
+    return stored;
+  }
+  return govResearchCoachTargetId(state);
+}
+
+export function govReconcileResearchCoachTarget(state: GameState): GameState {
+  let next = govAdvanceResearchDeptRndWhenReady(state);
+  const g = gp(next);
+  if (
+    g.growthResearchCoach !== "pick_project" &&
+    g.growthResearchCoach !== "open_research"
+  ) {
+    return next;
+  }
+  const effective = govEffectiveResearchCoachTargetId(next);
+  if (effective === g.growthResearchCoachResearchId) return next;
+  return withGov(next, { ...g, growthResearchCoachResearchId: effective });
 }
 
 export function govResearchCoachPickActive(
   state: GameState,
   researchId: string,
 ): boolean {
-  const g = gp(state);
-  return (
-    g.growthResearchCoach === "pick_project" &&
-    g.growthResearchCoachResearchId === researchId
-  );
+  const coachId = govEffectiveResearchCoachTargetId(state);
+  if (!coachId) return false;
+  return coachId === researchId;
+}
+
+export function govResearchCoachQueueTargetId(state: GameState): string | null {
+  return govEffectiveResearchCoachTargetId(state);
 }
 
 export function govBmRecruitCoachPickActive(state: GameState): boolean {
@@ -2441,18 +2830,42 @@ export function govAfterGrowthPathCoachViewChange(
     return withGov(next, { ...g, growthReportCoach: "reports_tab" });
   }
   if (g.growthResearchCoach === "open_research" && next.view === "research") {
-    const target =
-      g.growthResearchCoachResearchId ?? govResearchCoachTargetId(next);
-    return withGov(next, {
-      ...g,
-      growthResearchCoach: "pick_project",
-      growthResearchCoachResearchId: target,
-    });
+    return govReconcileResearchCoachTarget(
+      withGov(next, {
+        ...g,
+        growthResearchCoach: "pick_project",
+        growthResearchCoachResearchId: govResearchCoachTargetId(next),
+      }),
+    );
   }
   if (g.growthBmCoach === "open_recruit" && next.view === "recruitment") {
     return withGov(next, { ...g, growthBmCoach: "pick_unit" });
   }
   return next;
+}
+
+const EXEC_ROSTER_RETURN_COACH_MESSAGE =
+  "Double-click Secretary in the shortcut bar (double-tap on phone) to return to the main Secretary screen — then open Gov't Prog to continue.";
+
+export function govExecutiveRosterReturnCoachCue(
+  state: GameState,
+  surface: "global" | "roster",
+): GovCoachSpotlightCue | null {
+  if (!govExecutiveRosterReturnCoachVisible(state)) return null;
+  const onRoster =
+    state.view === "secretary" && state.secretaryPanel === "roster";
+  if (surface === "global" && onRoster) return null;
+  if (surface === "roster" && !onRoster) return null;
+  return {
+    anchorId: "gov-coach-anchor-secretary",
+    message: EXEC_ROSTER_RETURN_COACH_MESSAGE,
+  };
+}
+
+export function govExecutivePathCoachCue(
+  state: GameState,
+): GovCoachSpotlightCue | null {
+  return govExecutiveRosterReturnCoachCue(state, "global");
 }
 
 export function govGrowthPathCoachCue(
@@ -2497,10 +2910,12 @@ export function govGrowthPathCoachCue(
       message: "Tap × on a report to file it away — that completes this step.",
     };
   }
+  if (g.growthResearchCoach === "upgrade_dept_rnd") {
+    return govResearchDeptRndBuildWaitCoachCue(state);
+  }
   if (g.growthResearchCoach === "open_research") {
     if (state.view === "research") {
-      const id =
-        g.growthResearchCoachResearchId ?? govResearchCoachTargetId(state);
+      const id = govEffectiveResearchCoachTargetId(state);
       if (id) {
         return {
           anchorId: `gov-coach-anchor-research-queue-${id}`,
@@ -2515,12 +2930,13 @@ export function govGrowthPathCoachCue(
     };
   }
   if (g.growthResearchCoach === "pick_project") {
-    const id = g.growthResearchCoachResearchId;
+    const id = govEffectiveResearchCoachTargetId(state);
     if (!id) {
       return {
         anchorId: "gov-program-research-queue-anchor",
         relaxed: true,
-        message: "Pick any unlocked research and tap Queue when you can afford it.",
+        message:
+          "Pick any unlocked research you can afford and tap Queue research.",
         dismissible: true,
         dismissLabel: "OK",
       };

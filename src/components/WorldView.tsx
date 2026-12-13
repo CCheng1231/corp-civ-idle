@@ -1582,7 +1582,7 @@ export function WorldView({ state, dispatch, session }: WorldViewProps) {
           <GovProgramMapFilterIntro dispatch={dispatch} />
         ) : null}
         {state.govProgram?.pendingModal === "growth_job_travel_coach" ? (
-          <GovProgramMapJobTravelCoach dispatch={dispatch} />
+          <GovProgramMapJobTravelCoach state={state} dispatch={dispatch} />
         ) : null}
         {!isDev ? (
           <GovProgramMapNavCoach state={state} dispatch={dispatch} />

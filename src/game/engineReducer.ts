@@ -121,11 +121,18 @@ import {
   govDeclineGrowthProgram,
   govDismissIntroModal,
   govEngageCharter,
+  govClearExecutiveCharterFocus,
+  govOpenGovProgramPanel,
+  govOpenSecretaryJobReportsTab,
   govEngageLockActive,
+  govGrowthJobTutorialEngage,
   govOnChiefSelected,
   govOnMapSiteInspected,
   govOnOpenGovProgram,
+  govEnsureExecutiveRosterCoach,
+  govReconcileResearchCoachTarget,
   govOnOpenRoster,
+  govOnSecretaryLandingAfterRosterCoach,
   govAdvanceMapCoachTier,
   govAdvanceMapDrawerCoach,
   govOnEnterWorldView,
@@ -146,6 +153,7 @@ import {
   govStartJobCoach,
   govSkipCharter,
   govAfterStructureCoachViewChange,
+  govAfterResearchDeptRndCoachViewChange,
   govReleaseStructureCoach,
   govStartStructureCoach,
   govStartRecruitCoach,
@@ -360,8 +368,10 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
           ? govOnEnterWorldView(next)
           : next;
       next = govAfterStructureCoachViewChange(state, next);
+      next = govAfterResearchDeptRndCoachViewChange(state, next);
       next = govAfterJobCoachViewChange(state, next);
-      return govAfterGrowthPathCoachViewChange(state, next);
+      next = govAfterGrowthPathCoachViewChange(state, next);
+      return govReconcileResearchCoachTarget(next);
     }
 
     case "CLEAR_JOB_FOCUS":
@@ -520,6 +530,24 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
     case "GOV_DISMISS_MODAL":
       return govDismissIntroModal(state);
 
+    case "GOV_CLEAR_EXECUTIVE_CHARTER_FOCUS":
+      return govClearExecutiveCharterFocus(state);
+
+    case "GOV_ENSURE_GOVT_PROG_OPEN":
+      if (state.secretaryPanel === "govProgram" && state.view === "secretary") {
+        return govOnOpenGovProgram(state);
+      }
+      return govOpenGovProgramPanel(state);
+
+    case "GOV_OPEN_SECRETARY_JOB_REPORTS":
+      return govOpenSecretaryJobReportsTab(state);
+
+    case "GOV_ENSURE_EXECUTIVE_ROSTER_COACH":
+      return govEnsureExecutiveRosterCoach(state);
+
+    case "GOV_RECONCILE_RESEARCH_COACH_TARGET":
+      return govReconcileResearchCoachTarget(state);
+
     case "GOV_ENGAGE_CHARTER": {
       const officeId = action.officeId ?? resolveOfficeLocation(state);
       return govEngageCharter(state, officeId);
@@ -590,23 +618,25 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
     case "SET_HOME_PANEL": {
       const homeHubResume =
         action.panel === "overview" ? ("overview" as const) : ("landing" as const);
-      const next: GameState = {
+      let next: GameState = {
         ...state,
         view: "overview",
         homePanel: action.panel,
         homeHubResume,
       };
-      return govAfterStructureCoachViewChange(state, next);
+      next = govAfterStructureCoachViewChange(state, next);
+      return govAfterResearchDeptRndCoachViewChange(state, next);
     }
 
     case "GO_HOME_LANDING": {
-      const next = {
+      let next: GameState = {
         ...state,
         view: "overview" as const,
         homePanel: "landing" as const,
         homeHubResume: "landing" as const,
       };
-      return govAfterStructureCoachViewChange(state, next);
+      next = govAfterStructureCoachViewChange(state, next);
+      return govAfterResearchDeptRndCoachViewChange(state, next);
     }
 
     case "RESTORE_HOME_HUB": {
@@ -630,16 +660,19 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
           view: target,
         };
       }
-      return govAfterStructureCoachViewChange(state, next);
+      next = govAfterStructureCoachViewChange(state, next);
+      return govAfterResearchDeptRndCoachViewChange(state, next);
     }
 
-    case "GO_SECRETARY_LANDING":
-      return {
+    case "GO_SECRETARY_LANDING": {
+      const next: GameState = {
         ...state,
         view: "secretary",
         secretaryPanel: "landing",
         secretaryHubResume: "landing",
       };
+      return govOnSecretaryLandingAfterRosterCoach(next);
+    }
 
     case "RESTORE_SECRETARY_HUB": {
       const target = state.secretaryHubResume;
@@ -647,11 +680,11 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
         return { ...state, view: "office" };
       }
       if (target === "roster") {
-        return {
+        return govEnsureExecutiveRosterCoach({
           ...state,
           view: "secretary",
           secretaryPanel: "roster",
-        };
+        });
       }
       if (target === "log") {
         return {
@@ -1257,7 +1290,12 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
     }
 
     case "ENGAGE_JOB": {
-      if (govEngageLockActive(state)) return state;
+      if (
+        govEngageLockActive(state) &&
+        !govGrowthJobTutorialEngage(state, action.postingId)
+      ) {
+        return state;
+      }
       const now = Date.now();
       const before = state.jobEngagements.length;
       let next = engageJobPosting(

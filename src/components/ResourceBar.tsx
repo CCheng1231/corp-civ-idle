@@ -18,6 +18,7 @@ import {
   resourceCapForKey,
 } from "../game/structureBalance";
 import type { GameState, ResourceKey } from "../game/types";
+import { layoutClampingBounds } from "../hooks/layoutViewport";
 
 interface ResourceBarProps {
   state: GameState;
@@ -64,10 +65,11 @@ function ResourceChip({
     tip.style.bottom = "auto";
 
     const tipRect = tip.getBoundingClientRect();
-    if (left + tipRect.width > window.innerWidth - margin) {
-      left = window.innerWidth - tipRect.width - margin;
+    const bounds = layoutClampingBounds();
+    if (left + tipRect.width > bounds.right - margin) {
+      left = bounds.right - tipRect.width - margin;
     }
-    if (top + tipRect.height > window.innerHeight - margin) {
+    if (top + tipRect.height > bounds.bottom - margin) {
       top = wrapRect.top - tipRect.height - 4;
     }
     left = Math.max(margin, left);

@@ -7,6 +7,13 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { rectInHostLayout } from "../hooks/layoutViewport";
+import {
+  govJobReportCoachAnchorNeedsScroll,
+  govResearchCoachAnchorNeedsScroll,
+  scrollGovJobReportCoachAnchor,
+  scrollGovResearchCoachAnchor,
+} from "./govProgramCoachScroll";
 
 const PAD = 8;
 const PAD_MAP = 0;
@@ -24,7 +31,15 @@ function coachHolePad(anchorId: string): number {
   return anchorId.startsWith("gov-coach-anchor-map-") ? PAD_MAP : PAD;
 }
 
-function scrollCoachAnchorIntoView(el: HTMLElement) {
+function scrollCoachAnchorIntoView(el: HTMLElement, anchorId: string) {
+  if (govJobReportCoachAnchorNeedsScroll(anchorId)) {
+    scrollGovJobReportCoachAnchor(anchorId);
+    return;
+  }
+  if (govResearchCoachAnchorNeedsScroll(anchorId)) {
+    scrollGovResearchCoachAnchor(anchorId);
+    return;
+  }
   el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
 }
 
@@ -99,15 +114,7 @@ function snapRectPx(r: DOMRect): DOMRect {
 
 function anchorRectForCoachHost(anchor: DOMRect, host: HTMLElement): DOMRect {
   if (!coachUsesHostFixedCoords(host)) return snapRectPx(anchor);
-  const h = host.getBoundingClientRect();
-  return snapRectPx(
-    new DOMRect(
-      anchor.left - h.left,
-      anchor.top - h.top,
-      anchor.width,
-      anchor.height,
-    ),
-  );
+  return snapRectPx(rectInHostLayout(anchor, host));
 }
 
 function coachFrameBounds(anchorId: string): {
@@ -316,11 +323,14 @@ export function GovProgramCoachSpotlight({
         anchorId === "gov-coach-anchor-structure-queue-head" ||
         anchorId === "gov-coach-anchor-map-tier" ||
         anchorId === "gov-coach-anchor-map-job-engage-fresh-qty" ||
+        anchorId === "gov-coach-anchor-secretary" ||
+        govJobReportCoachAnchorNeedsScroll(anchorId) ||
+        govResearchCoachAnchorNeedsScroll(anchorId) ||
         (anchorId.startsWith("gov-coach-anchor-map-job-") &&
           !anchorId.includes("-send-")) ||
         anchorId.startsWith("gov-coach-anchor-job-");
       if (needsScroll) {
-        scrollCoachAnchorIntoView(el);
+        scrollCoachAnchorIntoView(el, anchorId);
       }
       el.classList.add("gov-program-coach-spotlight-target");
       const host = coachPortalHost(anchorId);
@@ -336,7 +346,15 @@ export function GovProgramCoachSpotlight({
       applyMeasure();
       if (needsScroll) {
         requestAnimationFrame(() => {
-          requestAnimationFrame(applyMeasure);
+          requestAnimationFrame(() => {
+            if (govJobReportCoachAnchorNeedsScroll(anchorId)) {
+              scrollGovJobReportCoachAnchor(anchorId);
+            }
+            if (govResearchCoachAnchorNeedsScroll(anchorId)) {
+              scrollGovResearchCoachAnchor(anchorId);
+            }
+            applyMeasure();
+          });
         });
       }
     }

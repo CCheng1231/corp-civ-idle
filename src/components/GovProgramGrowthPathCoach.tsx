@@ -1,6 +1,9 @@
 import type { Dispatch } from "react";
 import type { GameAction, GameState } from "../game/types";
-import { govGrowthPathCoachCue } from "../game/govProgram";
+import {
+  govExecutivePathCoachCue,
+  govGrowthPathCoachCue,
+} from "../game/govProgram";
 import { GovProgramCoachSpotlight } from "./GovProgramCoachSpotlight";
 
 interface GovProgramGrowthPathCoachProps {
@@ -13,7 +16,7 @@ export function GovProgramGrowthPathCoach({
   state,
   dispatch,
 }: GovProgramGrowthPathCoachProps) {
-  const cue = govGrowthPathCoachCue(state);
+  const cue = govExecutivePathCoachCue(state) ?? govGrowthPathCoachCue(state);
   if (!cue) return null;
 
   return (

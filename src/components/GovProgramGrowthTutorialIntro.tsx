@@ -16,7 +16,7 @@ const INTRO_COPY: Partial<
   growth_research_intro: {
     title: "R&D voucher",
     body:
-      "Research unlocks structures, payouts, and branch tools. Queue one project at HQ — it spends cash and runs in real time.",
+      "Research needs a Department of R&D at HQ (Lv 1). We'll upgrade that first if needed, then queue one project — it spends cash and runs in real time.",
     button: "Show me",
   },
   growth_bm_hint_intro: {

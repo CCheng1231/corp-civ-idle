@@ -139,13 +139,13 @@
 
 .layout-mobile-nav .secretary-view .tab-below-portrait > .scene-banner,
 .app-shell.viewport-preview-mobile .secretary-view .tab-below-portrait > .scene-banner,
-html.viewport-preview-galaxy-s24 .secretary-view .tab-below-portrait > .scene-banner {
+html.viewport-preview-galaxy-s24 .secretary-view .tab-below-portrait > .scene-banner, .app-shell.viewport-preview-simulated-handset .secretary-view .tab-below-portrait > .scene-banner {
   display: none;
 }
 
 .layout-mobile-nav .secretary-view--work-reports .secretary-job-reports-list,
 .app-shell.viewport-preview-mobile .secretary-view--work-reports .secretary-job-reports-list,
-html.viewport-preview-galaxy-s24 .secretary-view--work-reports .secretary-job-reports-list {
+html.viewport-preview-galaxy-s24 .secretary-view--work-reports .secretary-job-reports-list, .app-shell.viewport-preview-simulated-handset .secretary-view--work-reports .secretary-job-reports-list {
   overflow-y: visible;
   max-height: none;
 }
@@ -1027,10 +1027,10 @@ html.viewport-preview-galaxy-s24 .secretary-view--work-reports .secretary-job-re
 
 .scene-banner .secretary-portrait-frame,
 .overview-scene-banner .secretary-portrait-frame,
-html.viewport-preview-galaxy-s24 .scene-banner .secretary-portrait-frame,
-html.viewport-preview-galaxy-s24 .scene-banner .tab-portrait-frame-pannable,
-html.viewport-preview-galaxy-s24 .overview-scene-banner .secretary-portrait-frame,
-html.viewport-preview-galaxy-s24 .overview-scene-banner .tab-portrait-frame-pannable {
+html.viewport-preview-galaxy-s24 .scene-banner .secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .scene-banner .secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .scene-banner .tab-portrait-frame-pannable, .app-shell.viewport-preview-simulated-handset .scene-banner .tab-portrait-frame-pannable,
+html.viewport-preview-galaxy-s24 .overview-scene-banner .secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .overview-scene-banner .secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .overview-scene-banner .tab-portrait-frame-pannable, .app-shell.viewport-preview-simulated-handset .overview-scene-banner .tab-portrait-frame-pannable {
   width: 100%;
   min-height: 0 !important;
   height: 2.85rem !important;

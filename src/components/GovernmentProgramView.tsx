@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from "react";
+import { useEffect, useState, type Dispatch } from "react";
 import {
   GOV_DAILY_QUESTS,
   GOV_RECRUIT_UNLOCK_COUNT,
@@ -44,6 +44,9 @@ export function GovernmentProgramView({
   const execStep = govCurrentExecutiveStep(state);
   const offer = govGrowthProgramOfferVisible(state);
   const officeId = resolveOfficeLocation(state);
+  const growthPaused = govGrowthTrackPaused(state);
+  const charterBlocksGrowthGuidance =
+    growthPaused && execStep?.stepId === "exec_charter_engage";
   const dailyQuest = GOV_DAILY_QUESTS.find(
     (q) => q.questId === gp.calendar.activeDailyQuestId,
   );
@@ -53,6 +56,129 @@ export function GovernmentProgramView({
     gp.calendar.dailyProgress >= Number(dailyQuest.param) &&
     (!gp.calendar.lastDailyClaimAt ||
       now - gp.calendar.lastDailyClaimAt >= 86_400_000);
+
+  useEffect(() => {
+    dispatch({ type: "GOV_ENSURE_GOVT_PROG_OPEN" });
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!gp.executiveCharterFocus) return;
+    const el = document.getElementById("gov-executive-charter-block");
+    if (!el) return;
+    const scrollRoot = el.closest(
+      ".hub-synced-tab-scroll-body",
+    ) as HTMLElement | null;
+    requestAnimationFrame(() => {
+      el.scrollIntoView({ block: "start", behavior: "smooth" });
+      scrollRoot?.scrollTo({
+        top: Math.max(0, el.offsetTop - 12),
+        behavior: "smooth",
+      });
+      dispatch({ type: "GOV_CLEAR_EXECUTIVE_CHARTER_FOCUS" });
+    });
+  }, [gp.executiveCharterFocus, dispatch]);
+
+  const growthTrackSection =
+    gp.growthAccepted && !gp.growthDeclined ? (
+      <section className="gov-program-card">
+        <h3 className="gov-program-card-title">
+          Growth track
+          {growthProgress ? (
+            <span className="gov-program-step-progress" role="status">
+              Step {growthProgress.current}/{growthProgress.total}
+            </span>
+          ) : null}
+        </h3>
+        {growthPaused ? (
+          <p className="gov-program-banner" role="status">
+            Paused at {GOV_RECRUIT_UNLOCK_COUNT} hires — finish the executive
+            charter on this tab or skip it to resume.
+          </p>
+        ) : null}
+        {growthStep ? (
+          <div className="gov-program-step-block">
+            <p className="gov-program-step-lead">
+              <strong className="gov-program-step-title">{growthStep.title}</strong>
+              <span className="gov-program-step-objective">
+                {growthStep.body}
+              </span>
+            </p>
+            {charterBlocksGrowthGuidance ? null : (
+              <GovProgramStepGuidance
+                state={state}
+                dispatch={dispatch}
+                kind="growth"
+                step={growthStep}
+              />
+            )}
+          </div>
+        ) : (
+          <p className="muted">Growth track complete.</p>
+        )}
+      </section>
+    ) : null;
+
+  const executiveSection =
+    govExecutiveTrackActive(state) && execStep ? (
+      <section
+        id={
+          execStep.stepId === "exec_charter_engage"
+            ? "gov-executive-charter-block"
+            : undefined
+        }
+        className={`gov-program-card${
+          execStep.stepId === "exec_charter_engage"
+            ? " gov-program-card--charter-active"
+            : ""
+        }`}
+      >
+        <h3>Executive attaché</h3>
+        <div className="gov-program-step-block">
+          <p className="gov-program-step-lead">
+            <strong className="gov-program-step-title">{execStep.title}</strong>
+            <span className="gov-program-step-objective">{execStep.body}</span>
+          </p>
+          <GovProgramStepGuidance
+            state={state}
+            dispatch={dispatch}
+            kind="executive"
+            step={execStep}
+          />
+        </div>
+        {execStep.stepId === "exec_charter_engage" ? (
+          <>
+            <p className="muted">
+              One-time program charter — instant deployment. Requires{" "}
+              {GOV_RECRUIT_UNLOCK_COUNT} available units at this office.
+            </p>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={!govCharterCanEngage(state, officeId)}
+              onClick={() =>
+                dispatch({ type: "GOV_ENGAGE_CHARTER", officeId })
+              }
+            >
+              Engage charter
+            </button>
+          </>
+        ) : null}
+        {gp.chiefLessonPending ? (
+          <p className="gov-program-banner" role="status">
+            Assign Chief of Staff on Roster (required once).
+          </p>
+        ) : null}
+        {!gp.charterSkipped && !gp.charterCompleted ? (
+          <button
+            type="button"
+            className="tab gov-program-skip-charter"
+            onClick={() => dispatch({ type: "GOV_SKIP_CHARTER" })}
+          >
+            Skip charter
+          </button>
+        ) : null}
+      </section>
+    ) : null;
 
   const programContent = (
     <div className="gov-program-view">
@@ -82,92 +208,17 @@ export function GovernmentProgramView({
         </section>
       ) : null}
 
-      {gp.growthAccepted && !gp.growthDeclined ? (
-        <section className="gov-program-card">
-          <h3 className="gov-program-card-title">
-            Growth track
-            {growthProgress ? (
-              <span className="gov-program-step-progress" role="status">
-                Step {growthProgress.current}/{growthProgress.total}
-              </span>
-            ) : null}
-          </h3>
-          {govGrowthTrackPaused(state) ? (
-            <p className="gov-program-banner" role="status">
-              Paused at {GOV_RECRUIT_UNLOCK_COUNT} hires — finish the executive
-              charter on this tab or skip it to resume.
-            </p>
-          ) : null}
-          {growthStep ? (
-            <div className="gov-program-step-block">
-              <p className="gov-program-step-lead">
-                <strong className="gov-program-step-title">{growthStep.title}</strong>
-                <span className="gov-program-step-objective">
-                  {growthStep.body}
-                </span>
-              </p>
-              <GovProgramStepGuidance
-                state={state}
-                dispatch={dispatch}
-                kind="growth"
-                step={growthStep}
-              />
-            </div>
-          ) : (
-            <p className="muted">Growth track complete.</p>
-          )}
-        </section>
-      ) : null}
-
-      {govExecutiveTrackActive(state) && execStep ? (
-        <section className="gov-program-card">
-          <h3>Executive attaché</h3>
-          <div className="gov-program-step-block">
-            <p className="gov-program-step-lead">
-              <strong className="gov-program-step-title">{execStep.title}</strong>
-              <span className="gov-program-step-objective">{execStep.body}</span>
-            </p>
-            <GovProgramStepGuidance
-              state={state}
-              dispatch={dispatch}
-              kind="executive"
-              step={execStep}
-            />
-          </div>
-          {execStep.stepId === "exec_charter_engage" ? (
-            <>
-              <p className="muted">
-                One-time program charter — instant deployment. Requires{" "}
-                {GOV_RECRUIT_UNLOCK_COUNT} available units at this office.
-              </p>
-              <button
-                type="button"
-                className="btn primary"
-                disabled={!govCharterCanEngage(state, officeId)}
-                onClick={() =>
-                  dispatch({ type: "GOV_ENGAGE_CHARTER", officeId })
-                }
-              >
-                Engage charter
-              </button>
-            </>
-          ) : null}
-          {gp.chiefLessonPending ? (
-            <p className="gov-program-banner" role="status">
-              Assign Chief of Staff on Roster (required once).
-            </p>
-          ) : null}
-          {!gp.charterSkipped && !gp.charterCompleted ? (
-            <button
-              type="button"
-              className="tab gov-program-skip-charter"
-              onClick={() => dispatch({ type: "GOV_SKIP_CHARTER" })}
-            >
-              Skip charter
-            </button>
-          ) : null}
-        </section>
-      ) : null}
+      {charterBlocksGrowthGuidance ? (
+        <>
+          {executiveSection}
+          {growthTrackSection}
+        </>
+      ) : (
+        <>
+          {growthTrackSection}
+          {executiveSection}
+        </>
+      )}
 
       {gp.growthDeclined && gp.lifetimeRecruits >= GOV_RECRUIT_UNLOCK_COUNT ? (
         <section className="gov-program-card">

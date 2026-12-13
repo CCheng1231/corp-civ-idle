@@ -23,7 +23,9 @@ import {
 } from "./game/constants";
 import { useBgm } from "./hooks/useBgm";
 import { useGameLoop } from "./hooks/useGameLoop";
+import { useDesktopDevicePreview } from "./hooks/useDesktopDevicePreview";
 import { useMobileNavLayout } from "./hooks/useMobileNavLayout";
+import { useDesktopBrowserEnvironment } from "./hooks/viewportPreviewEnv";
 import { useOnlineBrowserLease } from "./hooks/useOnlineBrowserLease";
 import { useOnlineWorld } from "./hooks/useOnlineWorld";
 import { useWorldMapDevLayoutSync } from "./hooks/useWorldMapDevLayoutSync";
@@ -54,6 +56,10 @@ function GameShell({
   );
   const viewportPreview = state.settings.viewportPreview ?? "auto";
   const mobilePreview = viewportPreview === "mobile";
+  const desktopDevicePreview = useDesktopDevicePreview(mobilePreview);
+  /** Phone / narrow tablet with Settings → Mobile: keep legacy galaxy-s24 class path. */
+  const phoneMobileLayoutOverride = mobilePreview && !desktopDevicePreview;
+  const desktopBrowser = useDesktopBrowserEnvironment();
   const mobileNav = useMobileNavLayout(viewportPreview);
   const online = isOnlineSession(session);
 
@@ -109,13 +115,29 @@ function GameShell({
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle("viewport-preview-galaxy-s24", mobilePreview);
-    return () => root.classList.remove("viewport-preview-galaxy-s24");
-  }, [mobilePreview]);
+    root.classList.toggle("viewport-preview-galaxy-s24", phoneMobileLayoutOverride);
+    root.classList.toggle("desktop-device-preview", desktopDevicePreview);
+    root.classList.toggle(
+      "desktop-browser-auto",
+      desktopBrowser && viewportPreview === "auto",
+    );
+    return () => {
+      root.classList.remove("viewport-preview-galaxy-s24");
+      root.classList.remove("desktop-device-preview");
+      root.classList.remove("desktop-browser-auto");
+    };
+  }, [
+    phoneMobileLayoutOverride,
+    desktopDevicePreview,
+    desktopBrowser,
+    viewportPreview,
+  ]);
 
   const viewportClass = [
     viewportPreview === "desktop" ? "viewport-preview-desktop" : "",
-    mobilePreview ? "viewport-preview-mobile viewport-preview-galaxy-s24" : "",
+    mobilePreview ? "viewport-preview-mobile" : "",
+    phoneMobileLayoutOverride ? "viewport-preview-galaxy-s24" : "",
+    desktopDevicePreview ? "viewport-preview-simulated-handset" : "",
     mobileNav ? "app-shell-mobile-nav" : "",
     online ? "app-shell-online" : "",
   ]
@@ -218,7 +240,7 @@ function GameShell({
     </div>
   );
 
-  return mobilePreview ? (
+  return desktopDevicePreview ? (
     <DevicePreviewFrame>{shell}</DevicePreviewFrame>
   ) : (
     shell

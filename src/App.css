@@ -14,3 +14,5 @@
 @import "./styles/13-settings-preview.css";
 @import "./styles/14-mobile.css";
 @import "./styles/15-online.css";
+@import "./styles/16-device-preview-production.css";
+@import "./styles/17-device-preview-container-queries.css";

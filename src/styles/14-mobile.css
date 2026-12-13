@@ -114,7 +114,8 @@
 
   .layout-mobile-nav .secretary-view .tab-below-portrait > .scene-banner,
   .app-shell.viewport-preview-mobile .secretary-view .tab-below-portrait > .scene-banner,
-  html.viewport-preview-galaxy-s24 .secretary-view .tab-below-portrait > .scene-banner {
+  html.viewport-preview-galaxy-s24 .secretary-view .tab-below-portrait > .scene-banner,
+  .app-shell.viewport-preview-simulated-handset .secretary-view .tab-below-portrait > .scene-banner {
     display: none;
   }
 
@@ -178,7 +179,9 @@
   .app-shell.viewport-preview-mobile .gov-program-view .gov-program-step-go.btn,
   .app-shell.viewport-preview-mobile .gov-program-view .gov-program-card-btn.btn,
   html.viewport-preview-galaxy-s24 .gov-program-view .gov-program-step-go.btn,
-  html.viewport-preview-galaxy-s24 .gov-program-view .gov-program-card-btn.btn {
+  .app-shell.viewport-preview-simulated-handset .gov-program-view .gov-program-step-go.btn,
+  html.viewport-preview-galaxy-s24 .gov-program-view .gov-program-card-btn.btn,
+  .app-shell.viewport-preview-simulated-handset .gov-program-view .gov-program-card-btn.btn {
     min-height: 2rem;
     width: auto;
     padding: 0.26rem 0.6rem;
@@ -193,8 +196,11 @@
   .app-shell.viewport-preview-mobile .gov-program-coach-card-actions .gov-program-tutorial-btn.btn,
   .app-shell.viewport-preview-mobile .gov-program-queue-intro-bubble .gov-program-tutorial-btn.btn,
   html.viewport-preview-galaxy-s24 .gov-program-coach-overlay-bubble .gov-program-tutorial-btn.btn,
+  .app-shell.viewport-preview-simulated-handset .gov-program-coach-overlay-bubble .gov-program-tutorial-btn.btn,
   html.viewport-preview-galaxy-s24 .gov-program-coach-card-actions .gov-program-tutorial-btn.btn,
-  html.viewport-preview-galaxy-s24 .gov-program-queue-intro-bubble .gov-program-tutorial-btn.btn {
+  .app-shell.viewport-preview-simulated-handset .gov-program-coach-card-actions .gov-program-tutorial-btn.btn,
+  html.viewport-preview-galaxy-s24 .gov-program-queue-intro-bubble .gov-program-tutorial-btn.btn,
+  .app-shell.viewport-preview-simulated-handset .gov-program-queue-intro-bubble .gov-program-tutorial-btn.btn {
     min-height: 2rem;
     width: auto;
     padding: 0.26rem 0.6rem;
@@ -267,8 +273,8 @@
   display: none !important;
 }
 
-html.viewport-preview-galaxy-s24 .gov-program-view .gov-program-step-go.btn,
-html.viewport-preview-galaxy-s24 .gov-program-view .gov-program-card-btn.btn {
+html.viewport-preview-galaxy-s24 .gov-program-view .gov-program-step-go.btn, .app-shell.viewport-preview-simulated-handset .gov-program-view .gov-program-step-go.btn,
+html.viewport-preview-galaxy-s24 .gov-program-view .gov-program-card-btn.btn, .app-shell.viewport-preview-simulated-handset .gov-program-view .gov-program-card-btn.btn {
   min-height: 2rem;
   width: auto;
   padding: 0.26rem 0.6rem;
@@ -276,9 +282,9 @@ html.viewport-preview-galaxy-s24 .gov-program-view .gov-program-card-btn.btn {
   line-height: 1.2;
 }
 
-html.viewport-preview-galaxy-s24 .gov-program-coach-overlay-bubble .gov-program-tutorial-btn.btn,
-html.viewport-preview-galaxy-s24 .gov-program-coach-card-actions .gov-program-tutorial-btn.btn,
-html.viewport-preview-galaxy-s24 .gov-program-queue-intro-bubble .gov-program-tutorial-btn.btn {
+html.viewport-preview-galaxy-s24 .gov-program-coach-overlay-bubble .gov-program-tutorial-btn.btn, .app-shell.viewport-preview-simulated-handset .gov-program-coach-overlay-bubble .gov-program-tutorial-btn.btn,
+html.viewport-preview-galaxy-s24 .gov-program-coach-card-actions .gov-program-tutorial-btn.btn, .app-shell.viewport-preview-simulated-handset .gov-program-coach-card-actions .gov-program-tutorial-btn.btn,
+html.viewport-preview-galaxy-s24 .gov-program-queue-intro-bubble .gov-program-tutorial-btn.btn, .app-shell.viewport-preview-simulated-handset .gov-program-queue-intro-bubble .gov-program-tutorial-btn.btn {
   min-height: 2rem;
   width: auto;
   padding: 0.26rem 0.6rem;

@@ -1,6 +1,10 @@
 import type { Dispatch, ReactNode } from "react";
 import type { GovExecutiveStepDefinition, GovGrowthStepDefinition } from "../game/govProgramData";
-import { govCharterCanEngage, govEngageLockActive } from "../game/govProgram";
+import {
+  govCharterCanEngage,
+  govEngageLockActive,
+  govResearchDeptRndGateMet,
+} from "../game/govProgram";
 import { resolveOfficeLocation } from "../game/officeSelection";
 import type { GameAction, GameState, UnitId } from "../game/types";
 
@@ -92,8 +96,7 @@ export function GovProgramStepGuidance({
               type="button"
               className="btn tab gov-program-step-go"
               onClick={() => {
-                dispatch({ type: "GOV_START_REPORT_COACH" });
-                dispatch({ type: "SET_VIEW", view: "secretary" });
+                dispatch({ type: "GOV_OPEN_SECRETARY_JOB_REPORTS" });
               }}
             >
               Secretary → Job reports
@@ -108,10 +111,16 @@ export function GovProgramStepGuidance({
               className="btn tab gov-program-step-go"
               onClick={() => {
                 dispatch({ type: "GOV_START_RESEARCH_COACH" });
-                dispatch({ type: "SET_VIEW", view: "research" });
+                if (govResearchDeptRndGateMet(state)) {
+                  dispatch({ type: "SET_VIEW", view: "research" });
+                } else {
+                  dispatch({ type: "SET_VIEW", view: "operations" });
+                }
               }}
             >
-              Go to Research
+              {govResearchDeptRndGateMet(state)
+                ? "Go to Research"
+                : "Build R&D department"}
             </button>
           </GovProgramGuidanceActions>
         );
@@ -159,6 +168,18 @@ export function GovProgramStepGuidance({
 
   const e = step as GovExecutiveStepDefinition;
   switch (e.stepId) {
+    case "exec_unlock":
+      return (
+        <GovProgramGuidanceActions>
+          <button
+            type="button"
+            className="btn tab gov-program-step-go"
+            onClick={() => dispatch({ type: "GOV_ENSURE_GOVT_PROG_OPEN" })}
+          >
+            Continue attaché briefing
+          </button>
+        </GovProgramGuidanceActions>
+      );
     case "exec_roster":
       return (
         <GovProgramGuidanceActions>

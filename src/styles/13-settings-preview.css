@@ -80,7 +80,7 @@
   border-bottom: 1px solid rgba(110, 231, 183, 0.2);
 }
 
-/* Galaxy S24 portrait device frame (360×780 logical — dev preview only) */
+/* Galaxy S24 portrait frame. Page box is Chrome with the URL bar showing (360×692), not the full 780px panel. */
 html.viewport-preview-galaxy-s24,
 html.viewport-preview-galaxy-s24 body {
   background: #07090c;
@@ -134,28 +134,164 @@ html.viewport-preview-galaxy-s24 #root {
 
 .device-preview-screen {
   position: relative;
+  display: flex;
+  flex-direction: column;
   border-radius: 32px;
   overflow: hidden;
-  background: var(--bg);
+  background: #0c0d10;
+}
+
+.device-preview-browser-top {
+  flex: 0 0 88px;
+  height: 88px;
+  display: flex;
+  flex-direction: column;
+  background: #0c0d10;
+  color: rgba(232, 238, 245, 0.82);
+}
+
+.device-preview-status-bar {
+  flex: 0 0 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px 0 20px;
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.device-preview-status-icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.device-preview-status-signal,
+.device-preview-status-battery {
+  display: block;
+  background: rgba(232, 238, 245, 0.82);
+}
+
+.device-preview-status-signal {
+  width: 14px;
+  height: 8px;
+  border-radius: 1px;
+  clip-path: polygon(0 70%, 18% 70%, 18% 40%, 40% 40%, 40% 15%, 62% 15%, 62% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.device-preview-status-battery {
+  width: 18px;
+  height: 9px;
+  border-radius: 2px;
+  box-shadow: 2px 0 0 -1px rgba(232, 238, 245, 0.82);
+}
+
+.device-preview-omnibox-row {
+  flex: 0 0 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 8px;
+  box-sizing: border-box;
+}
+
+.device-preview-omnibox-home,
+.device-preview-omnibox-menu {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(232, 238, 245, 0.7);
+  box-sizing: border-box;
+}
+
+.device-preview-omnibox {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 18px;
+  background: #2a2c31;
+  color: rgba(232, 238, 245, 0.92);
+  font-size: 13px;
+}
+
+.device-preview-omnibox-lock {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(232, 238, 245, 0.7);
+}
+
+.device-preview-omnibox-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.device-preview-omnibox-tab {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(232, 238, 245, 0.7);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
 }
 
 .device-preview-webview {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
   background: var(--bg);
   container-type: size;
   container-name: s24-screen;
-  --mobile-bottom-nav-space: 52px;
+  /* 3.35rem nav + 24px gesture inset (env(safe-area-inset-bottom) on a real S24). */
+  --mobile-bottom-nav-space: calc(3.35rem + 24px);
   /* Containing block so position:fixed chrome stays inside the webview */
   transform: translateZ(0);
 }
 
-.device-preview-webview .app-shell.viewport-preview-galaxy-s24 {
+.device-preview-gesture {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.device-preview-gesture span {
+  width: 108px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.device-preview-webview .app-shell.viewport-preview-galaxy-s24,
+.device-preview-webview .app-shell.viewport-preview-simulated-handset {
   width: 100%;
   height: 100%;
   min-height: 0;
   max-height: none;
-  --mobile-bottom-nav-space: 52px;
 }
 
 .device-preview-webview .main-panel:has(.hub-synced-tab-view) {
@@ -175,31 +311,31 @@ html.viewport-preview-galaxy-s24 #root {
   max-height: min(90cqh, calc(100cqh - 5rem));
 }
 
-html.viewport-preview-galaxy-s24 .resource-bar {
+html.viewport-preview-galaxy-s24 .resource-bar, .app-shell.viewport-preview-simulated-handset .resource-bar {
   padding: 0.18rem 0.28rem;
 }
 
-html.viewport-preview-galaxy-s24 .brand-title {
+html.viewport-preview-galaxy-s24 .brand-title, .app-shell.viewport-preview-simulated-handset .brand-title {
   display: none;
 }
 
-html.viewport-preview-galaxy-s24 .brand-mark {
+html.viewport-preview-galaxy-s24 .brand-mark, .app-shell.viewport-preview-simulated-handset .brand-mark {
   width: 1.2rem;
   height: 1.2rem;
   font-size: 0.5rem;
 }
 
-html.viewport-preview-galaxy-s24 .resource-bar-row {
+html.viewport-preview-galaxy-s24 .resource-bar-row, .app-shell.viewport-preview-simulated-handset .resource-bar-row {
   gap: 0.2rem;
 }
 
-html.viewport-preview-galaxy-s24 .resource-bar .resource-chip-wrap {
+html.viewport-preview-galaxy-s24 .resource-bar .resource-chip-wrap, .app-shell.viewport-preview-simulated-handset .resource-bar .resource-chip-wrap {
   flex: 1 1 0;
   min-width: 0;
   width: auto;
 }
 
-html.viewport-preview-galaxy-s24 .resource-bar .resource-chip {
+html.viewport-preview-galaxy-s24 .resource-bar .resource-chip, .app-shell.viewport-preview-simulated-handset .resource-bar .resource-chip {
   flex: 1 1 auto;
   width: 100%;
   height: auto;
@@ -207,13 +343,17 @@ html.viewport-preview-galaxy-s24 .resource-bar .resource-chip {
   padding: 0.1rem 0.28rem;
 }
 
-html.viewport-preview-galaxy-s24 .btn,
-html.viewport-preview-galaxy-s24 .tab,
-html.viewport-preview-galaxy-s24 .location-site-select {
+html.viewport-preview-galaxy-s24 .btn, .app-shell.viewport-preview-simulated-handset .btn,
+html.viewport-preview-galaxy-s24 .tab, .app-shell.viewport-preview-simulated-handset .tab,
+html.viewport-preview-galaxy-s24 .location-site-select, .app-shell.viewport-preview-simulated-handset .location-site-select {
   min-height: 2.75rem;
 }
 
 html.viewport-preview-galaxy-s24
+  .secretary-view.hub-synced-tab-view
+  .secretary-job-work-toolbar-slot
+  .job-board-filters-toggle.btn,
+.app-shell.viewport-preview-simulated-handset
   .secretary-view.hub-synced-tab-view
   .secretary-job-work-toolbar-slot
   .job-board-filters-toggle.btn {
@@ -221,50 +361,50 @@ html.viewport-preview-galaxy-s24
   width: auto;
 }
 
-html.viewport-preview-galaxy-s24 .tab-compact-queue .queue-cancel-btn,
-html.viewport-preview-galaxy-s24 .overview-compact-queue .queue-cancel-btn {
+html.viewport-preview-galaxy-s24 .tab-compact-queue .queue-cancel-btn, .app-shell.viewport-preview-simulated-handset .tab-compact-queue .queue-cancel-btn,
+html.viewport-preview-galaxy-s24 .overview-compact-queue .queue-cancel-btn, .app-shell.viewport-preview-simulated-handset .overview-compact-queue .queue-cancel-btn {
   min-height: 0;
 }
 
-html.viewport-preview-galaxy-s24 .research-grid,
-html.viewport-preview-galaxy-s24 .office-structure-grid,
-html.viewport-preview-galaxy-s24 .location-grid,
-html.viewport-preview-galaxy-s24 .location-queue-grid,
-html.viewport-preview-galaxy-s24 .contractor-roster-grid,
-html.viewport-preview-galaxy-s24 .office-site-staff-list,
-html.viewport-preview-galaxy-s24 .job-board-layout,
-html.viewport-preview-galaxy-s24 .job-board-layout.filters-collapsed {
+html.viewport-preview-galaxy-s24 .research-grid, .app-shell.viewport-preview-simulated-handset .research-grid,
+html.viewport-preview-galaxy-s24 .office-structure-grid, .app-shell.viewport-preview-simulated-handset .office-structure-grid,
+html.viewport-preview-galaxy-s24 .location-grid, .app-shell.viewport-preview-simulated-handset .location-grid,
+html.viewport-preview-galaxy-s24 .location-queue-grid, .app-shell.viewport-preview-simulated-handset .location-queue-grid,
+html.viewport-preview-galaxy-s24 .contractor-roster-grid, .app-shell.viewport-preview-simulated-handset .contractor-roster-grid,
+html.viewport-preview-galaxy-s24 .office-site-staff-list, .app-shell.viewport-preview-simulated-handset .office-site-staff-list,
+html.viewport-preview-galaxy-s24 .job-board-layout, .app-shell.viewport-preview-simulated-handset .job-board-layout,
+html.viewport-preview-galaxy-s24 .job-board-layout.filters-collapsed, .app-shell.viewport-preview-simulated-handset .job-board-layout.filters-collapsed {
   grid-template-columns: 1fr;
 }
 
-html.viewport-preview-galaxy-s24 .office-site-summary-stats {
+html.viewport-preview-galaxy-s24 .office-site-summary-stats, .app-shell.viewport-preview-simulated-handset .office-site-summary-stats {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-html.viewport-preview-galaxy-s24 .main-view-panel {
+html.viewport-preview-galaxy-s24 .main-view-panel, .app-shell.viewport-preview-simulated-handset .main-view-panel {
   max-width: none;
 }
 
-html.viewport-preview-galaxy-s24 .secretary-hero-row,
-html.viewport-preview-galaxy-s24 .office-scene.tab-portrait-hire-stretch .secretary-hero-row,
-html.viewport-preview-galaxy-s24 .office-scene.office-portrait-hire-stretch .secretary-hero-row,
-html.viewport-preview-galaxy-s24 .overview-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
-html.viewport-preview-galaxy-s24 .operations-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
-html.viewport-preview-galaxy-s24 .recruitment-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
-html.viewport-preview-galaxy-s24 .research-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
-html.viewport-preview-galaxy-s24 .secretary-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
-html.viewport-preview-galaxy-s24 .secretary-roster-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
-html.viewport-preview-galaxy-s24 .logbook-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
-html.viewport-preview-galaxy-s24 .overview-view .overview-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row {
+html.viewport-preview-galaxy-s24 .secretary-hero-row, .app-shell.viewport-preview-simulated-handset .secretary-hero-row,
+html.viewport-preview-galaxy-s24 .office-scene.tab-portrait-hire-stretch .secretary-hero-row, .app-shell.viewport-preview-simulated-handset .office-scene.tab-portrait-hire-stretch .secretary-hero-row,
+html.viewport-preview-galaxy-s24 .office-scene.office-portrait-hire-stretch .secretary-hero-row, .app-shell.viewport-preview-simulated-handset .office-scene.office-portrait-hire-stretch .secretary-hero-row,
+html.viewport-preview-galaxy-s24 .overview-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row, .app-shell.viewport-preview-simulated-handset .overview-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
+html.viewport-preview-galaxy-s24 .operations-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row, .app-shell.viewport-preview-simulated-handset .operations-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
+html.viewport-preview-galaxy-s24 .recruitment-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row, .app-shell.viewport-preview-simulated-handset .recruitment-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
+html.viewport-preview-galaxy-s24 .research-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row, .app-shell.viewport-preview-simulated-handset .research-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
+html.viewport-preview-galaxy-s24 .secretary-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row, .app-shell.viewport-preview-simulated-handset .secretary-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
+html.viewport-preview-galaxy-s24 .secretary-roster-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row, .app-shell.viewport-preview-simulated-handset .secretary-roster-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
+html.viewport-preview-galaxy-s24 .logbook-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row, .app-shell.viewport-preview-simulated-handset .logbook-view .tab-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row,
+html.viewport-preview-galaxy-s24 .overview-view .overview-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row, .app-shell.viewport-preview-simulated-handset .overview-view .overview-portrait-fit.tab-portrait-scene.tab-portrait-stretch > .tab-sticky-hero-row {
   grid-template-columns: minmax(var(--tab-hero-portrait-col-min-narrow), var(--tab-hero-portrait-col-max-narrow))
     minmax(0, 1fr);
   gap: 0.5rem;
 }
 
-html.viewport-preview-galaxy-s24 .secretary-portrait-frame,
-html.viewport-preview-galaxy-s24 .office-scene.tab-portrait-hire-stretch .secretary-portrait-frame,
-html.viewport-preview-galaxy-s24 .office-scene.office-portrait-hire-stretch .secretary-portrait-frame,
-html.viewport-preview-galaxy-s24 .tab-portrait-scene.tab-portrait-tall:not(.secretary-tab-scene)
+html.viewport-preview-galaxy-s24 .secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .office-scene.tab-portrait-hire-stretch .secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .office-scene.tab-portrait-hire-stretch .secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .office-scene.office-portrait-hire-stretch .secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .office-scene.office-portrait-hire-stretch .secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .tab-portrait-scene.tab-portrait-tall:not(.secretary-tab-scene), .app-shell.viewport-preview-simulated-handset .tab-portrait-scene.tab-portrait-tall:not(.secretary-tab-scene)
   .secretary-portrait-frame {
   width: 100%;
   min-height: 0 !important;
@@ -275,8 +415,8 @@ html.viewport-preview-galaxy-s24 .tab-portrait-scene.tab-portrait-tall:not(.secr
   flex: 0 0 auto;
 }
 
-html.viewport-preview-galaxy-s24 .secretary-detail-portrait-frame.secretary-portrait-frame,
-html.viewport-preview-galaxy-s24 .secretary-roster-portrait-frame.secretary-portrait-frame {
+html.viewport-preview-galaxy-s24 .secretary-detail-portrait-frame.secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .secretary-detail-portrait-frame.secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .secretary-roster-portrait-frame.secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .secretary-roster-portrait-frame.secretary-portrait-frame {
   aspect-ratio: unset;
   height: 100%;
   min-height: min(40vh, 18rem);
@@ -284,8 +424,8 @@ html.viewport-preview-galaxy-s24 .secretary-roster-portrait-frame.secretary-port
   flex: none;
 }
 
-html.viewport-preview-galaxy-s24 .tab-portrait-fit .secretary-portrait-frame,
-html.viewport-preview-galaxy-s24 .tab-portrait-fit .tab-portrait-frame-pannable {
+html.viewport-preview-galaxy-s24 .tab-portrait-fit .secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .tab-portrait-fit .secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .tab-portrait-fit .tab-portrait-frame-pannable, .app-shell.viewport-preview-simulated-handset .tab-portrait-fit .tab-portrait-frame-pannable {
   width: 100%;
   min-height: var(--tab-hero-portrait-frame-min-h) !important;
   height: var(--tab-hero-portrait-frame-h) !important;
@@ -295,14 +435,14 @@ html.viewport-preview-galaxy-s24 .tab-portrait-fit .tab-portrait-frame-pannable 
   flex: none !important;
 }
 
-html.viewport-preview-galaxy-s24 .tab-portrait-column-sticky,
-html.viewport-preview-galaxy-s24 .overview-view .tab-portrait-fit .tab-portrait-column-sticky,
-html.viewport-preview-galaxy-s24 .operations-view .tab-portrait-fit .tab-portrait-column-sticky,
-html.viewport-preview-galaxy-s24 .recruitment-view .tab-portrait-fit .tab-portrait-column-sticky,
-html.viewport-preview-galaxy-s24 .research-view .tab-portrait-fit .tab-portrait-column-sticky,
-html.viewport-preview-galaxy-s24 .secretary-view .tab-portrait-fit .tab-portrait-column-sticky,
-html.viewport-preview-galaxy-s24 .logbook-view .tab-portrait-fit .tab-portrait-column-sticky,
-html.viewport-preview-galaxy-s24 .overview-view .overview-portrait-fit .tab-portrait-column-sticky {
+html.viewport-preview-galaxy-s24 .tab-portrait-column-sticky, .app-shell.viewport-preview-simulated-handset .tab-portrait-column-sticky,
+html.viewport-preview-galaxy-s24 .overview-view .tab-portrait-fit .tab-portrait-column-sticky, .app-shell.viewport-preview-simulated-handset .overview-view .tab-portrait-fit .tab-portrait-column-sticky,
+html.viewport-preview-galaxy-s24 .operations-view .tab-portrait-fit .tab-portrait-column-sticky, .app-shell.viewport-preview-simulated-handset .operations-view .tab-portrait-fit .tab-portrait-column-sticky,
+html.viewport-preview-galaxy-s24 .recruitment-view .tab-portrait-fit .tab-portrait-column-sticky, .app-shell.viewport-preview-simulated-handset .recruitment-view .tab-portrait-fit .tab-portrait-column-sticky,
+html.viewport-preview-galaxy-s24 .research-view .tab-portrait-fit .tab-portrait-column-sticky, .app-shell.viewport-preview-simulated-handset .research-view .tab-portrait-fit .tab-portrait-column-sticky,
+html.viewport-preview-galaxy-s24 .secretary-view .tab-portrait-fit .tab-portrait-column-sticky, .app-shell.viewport-preview-simulated-handset .secretary-view .tab-portrait-fit .tab-portrait-column-sticky,
+html.viewport-preview-galaxy-s24 .logbook-view .tab-portrait-fit .tab-portrait-column-sticky, .app-shell.viewport-preview-simulated-handset .logbook-view .tab-portrait-fit .tab-portrait-column-sticky,
+html.viewport-preview-galaxy-s24 .overview-view .overview-portrait-fit .tab-portrait-column-sticky, .app-shell.viewport-preview-simulated-handset .overview-view .overview-portrait-fit .tab-portrait-column-sticky {
   position: relative;
   top: auto;
   align-self: start;
@@ -310,35 +450,36 @@ html.viewport-preview-galaxy-s24 .overview-view .overview-portrait-fit .tab-port
   overflow: visible;
 }
 
-html.viewport-preview-galaxy-s24 .job-board-filters {
+html.viewport-preview-galaxy-s24 .job-board-filters, .app-shell.viewport-preview-simulated-handset .job-board-filters {
   position: static;
 }
 
-html.viewport-preview-galaxy-s24 .job-board-header-hint {
+html.viewport-preview-galaxy-s24 .job-board-header-hint, .app-shell.viewport-preview-simulated-handset .job-board-header-hint {
   display: none;
 }
 
-html.viewport-preview-galaxy-s24 .job-board-detail-drawer {
+html.viewport-preview-galaxy-s24 .job-board-detail-drawer, .app-shell.viewport-preview-simulated-handset .job-board-detail-drawer {
   width: 88%;
   max-width: none;
 }
 
-html.viewport-preview-galaxy-s24 .completion-alert-stack {
+html.viewport-preview-galaxy-s24 .completion-alert-stack, .app-shell.viewport-preview-simulated-handset .completion-alert-stack {
   width: min(20rem, calc(100% - 1rem));
   top: 0.5rem;
 }
 
-html.viewport-preview-galaxy-s24 .modal-backdrop {
+html.viewport-preview-galaxy-s24 .modal-backdrop, .app-shell.viewport-preview-simulated-handset .modal-backdrop {
   padding: 0.5rem;
 }
 
-html.viewport-preview-galaxy-s24 .modal {
+html.viewport-preview-galaxy-s24 .modal, .app-shell.viewport-preview-simulated-handset .modal {
   max-height: min(90%, 720px);
 }
 
-html.viewport-preview-galaxy-s24 .shortcut-sidebar-mobile {
+html.viewport-preview-galaxy-s24 .shortcut-sidebar-mobile, .app-shell.viewport-preview-simulated-handset .shortcut-sidebar-mobile {
   left: 0;
   right: 0;
   bottom: 0;
-  padding-bottom: 0.12rem;
+  /* Clears the S24 gesture inset the page draws under (viewport-fit=cover). */
+  padding-bottom: 24px;
 }

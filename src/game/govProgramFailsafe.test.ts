@@ -1,10 +1,70 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "./constants";
+import { GOV_RECRUIT_UNLOCK_COUNT } from "./govProgramData";
+import { validateEngagementAssignment } from "./jobEngage";
 import {
   govAcceptGrowthProgram,
+  govDismissIntroModal,
   govFailsafeInterruptedGrowthCoach,
   govGrowthCoachInProgress,
+  govJobOfficeCoachSpotlightCue,
 } from "./govProgram";
+
+describe("gov job engage coach while charter locks engages", () => {
+  function charterLockedEngage(coach: "map_engage" | null) {
+    let state = govAcceptGrowthProgram(createInitialState());
+    return {
+      ...state,
+      view: "world" as const,
+      govProgram: {
+        ...state.govProgram,
+        growthStepId: "growth_job" as const,
+        growthJobCoach: coach,
+        growthJobCoachPostingId: "posting_test",
+        lifetimeRecruits: GOV_RECRUIT_UNLOCK_COUNT,
+        executiveStepId: "exec_charter_engage",
+      },
+    };
+  }
+
+  it("lets the tutorial Engage through, then opens Gov't Prog after the team is out", () => {
+    const state = charterLockedEngage("map_engage");
+    const cue = govJobOfficeCoachSpotlightCue(state);
+    expect(cue?.message).toContain("Tap Engage");
+    expect(
+      validateEngagementAssignment(state, "posting_test", {
+        fresh_graduate: 1,
+      }),
+    ).not.toBe("Government charter in progress (Secretary → Gov't Prog)");
+    expect(
+      validateEngagementAssignment(charterLockedEngage(null), "posting_test", {
+        fresh_graduate: 1,
+      }),
+    ).toBe("Government charter in progress (Secretary → Gov't Prog)");
+
+    const afterTravel = govDismissIntroModal({
+      ...state,
+      govProgram: {
+        ...state.govProgram,
+        growthJobCoach: null,
+        pendingModal: "growth_job_travel_coach",
+        mapSiteInspected: true,
+        growthStepStartedAt: Date.now() - 1000,
+      },
+      activityLog: [
+        {
+          id: "log_eng",
+          at: Date.now(),
+          category: "job_engage",
+          summary: "Engaged test",
+        },
+      ],
+    });
+    expect(afterTravel.view).toBe("secretary");
+    expect(afterTravel.secretaryPanel).toBe("govProgram");
+    expect(afterTravel.govProgram.executiveCharterFocus).toBe(true);
+  });
+});
 
 describe("gov growth coach load failsafe", () => {
   it("no-ops when growth coach is idle", () => {

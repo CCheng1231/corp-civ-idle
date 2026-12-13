@@ -1,0 +1,156 @@
+/* Desktop S24 frame: layout inside .device-preview-webview matches phone Auto (@media mobile), not html.galaxy-s24 dev shortcuts. */
+
+html.desktop-device-preview,
+html.desktop-device-preview body {
+  background: #07090c;
+  overflow: hidden;
+  height: 100%;
+}
+
+html.desktop-device-preview #root {
+  min-height: 100%;
+  height: 100%;
+}
+
+.device-preview-webview .app-shell.viewport-preview-simulated-handset {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  --mobile-bottom-nav-space: calc(3.35rem + 24px);
+}
+
+/* Chrome UI is outside the webview — no status-bar safe-area on the game chrome. */
+.device-preview-webview .app-shell.viewport-preview-simulated-handset .app-top-chrome {
+  padding-top: 0;
+}
+
+.device-preview-webview .app-shell.viewport-preview-simulated-handset .resource-bar {
+  padding: 0.16rem 0.4rem 0.16rem;
+}
+
+.device-preview-webview .app-shell.viewport-preview-simulated-handset .shortcut-sidebar-mobile {
+  padding: 0.12rem 0.12rem max(0.12rem, 24px);
+}
+
+.device-preview-webview .portrait-lock-page,
+.device-preview-webview .portrait-lock-tab.tab-portrait-scene {
+  --portrait-lock-viewport: calc(
+    100cqh - 5.5rem - var(--mobile-bottom-nav-space, 0px) - 1.25rem
+  );
+}
+
+/*
+ * The game lives in a 360px-wide webview; viewport @media (min-width: 961px) on the
+ * browser window must not switch tabs to desktop portrait/sticky behavior.
+ */
+html.desktop-device-preview .device-preview-webview .tab-portrait-column-sticky {
+  position: relative;
+  top: auto;
+  align-self: start;
+  max-height: none;
+  overflow: visible;
+}
+
+html.desktop-device-preview
+  .device-preview-webview
+  .overview-view
+  .tab-portrait-fit
+  .tab-portrait-column-sticky,
+html.desktop-device-preview
+  .device-preview-webview
+  .operations-view
+  .tab-portrait-fit
+  .tab-portrait-column-sticky,
+html.desktop-device-preview
+  .device-preview-webview
+  .recruitment-view
+  .tab-portrait-fit
+  .tab-portrait-column-sticky,
+html.desktop-device-preview
+  .device-preview-webview
+  .research-view
+  .tab-portrait-fit
+  .tab-portrait-column-sticky,
+html.desktop-device-preview
+  .device-preview-webview
+  .secretary-view
+  .tab-portrait-fit
+  .tab-portrait-column-sticky,
+html.desktop-device-preview
+  .device-preview-webview
+  .logbook-view
+  .tab-portrait-fit
+  .tab-portrait-column-sticky,
+html.desktop-device-preview
+  .device-preview-webview
+  .overview-view
+  .overview-portrait-fit
+  .tab-portrait-column-sticky {
+  position: relative;
+  top: auto;
+  align-self: start;
+  max-height: none;
+  overflow: visible;
+}
+
+html.desktop-device-preview
+  .device-preview-webview
+  .tab-portrait-scene.tab-portrait-parallax
+  .tab-portrait-column-sticky {
+  overflow: visible;
+  max-height: none;
+}
+
+html.desktop-device-preview
+  .device-preview-webview
+  .office-view.portrait-lock-page
+  .secretary-tab-scene
+  .tab-portrait-column-sticky {
+  align-self: start;
+  max-height: none;
+  overflow: visible;
+}
+
+/*
+ * Auto on a desktop browser: window @media (max-width: 768px) must not switch
+ * to phone shell — use Settings → Mobile for the S24 frame.
+ */
+html.desktop-browser-auto:not(.desktop-device-preview)
+  .app-shell:not(.viewport-preview-mobile)
+  .layout {
+  display: grid;
+  grid-template-columns: 13.5rem 1fr;
+  flex-direction: unset;
+}
+
+html.desktop-browser-auto:not(.desktop-device-preview)
+  .app-shell:not(.viewport-preview-mobile)
+  .layout.layout-sidebar-collapsed {
+  grid-template-columns: 3.75rem 1fr;
+}
+
+html.desktop-browser-auto:not(.desktop-device-preview)
+  .app-shell:not(.viewport-preview-mobile)
+  .main-panel {
+  flex: unset;
+  order: unset;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+html.desktop-browser-auto:not(.desktop-device-preview)
+  .app-shell:not(.viewport-preview-mobile)
+  .office-structure-grid,
+html.desktop-browser-auto:not(.desktop-device-preview)
+  .app-shell:not(.viewport-preview-mobile)
+  .research-grid,
+html.desktop-browser-auto:not(.desktop-device-preview)
+  .app-shell:not(.viewport-preview-mobile)
+  .location-grid,
+html.desktop-browser-auto:not(.desktop-device-preview)
+  .app-shell:not(.viewport-preview-mobile)
+  .location-queue-grid,
+html.desktop-browser-auto:not(.desktop-device-preview)
+  .app-shell:not(.viewport-preview-mobile)
+  .contractor-roster-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}

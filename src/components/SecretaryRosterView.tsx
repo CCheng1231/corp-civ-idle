@@ -27,13 +27,12 @@ import type { GameAction, GameState, SecretaryId, UnitId } from "../game/types";
 import { HubSyncedTabBackground } from "./HubSyncedTabBackground";
 import { HubSyncedTabScrollBody } from "./HubSyncedTabScrollBody";
 import { ProgressionCategorySection } from "./progressionUi";
+import { govExecutiveRosterReturnCoachVisible } from "../game/govProgram";
+import { GovProgramExecutiveRosterReturnCoach } from "./GovProgramExecutiveRosterReturnCoach";
 import { GovProgramLiveCue } from "./GovProgramLiveCue";
 import { ProgressionTabStickyChrome } from "./ProgressionTabStickyChrome";
-import { TabPortraitLayout } from "./TabPortraitLayout";
 import { SecretaryDetailDialog } from "./SecretaryDetailDialog";
 
-const SECRETARY_ROSTER_PORTRAIT_SIZE_KEY =
-  "corp-civ-idle-secretary-roster-portrait-size";
 
 interface SecretaryRosterViewProps {
   state: GameState;
@@ -86,6 +85,10 @@ export function SecretaryRosterView({
   );
 
   useEffect(() => {
+    dispatch({ type: "GOV_ENSURE_EXECUTIVE_ROSTER_COACH" });
+  }, [dispatch]);
+
+  useEffect(() => {
     const scrollRoot = document.querySelector(
       ".secretary-roster-view.hub-synced-tab-view .hub-synced-tab-scroll-body",
     );
@@ -117,6 +120,7 @@ export function SecretaryRosterView({
 
   const showRecruitResume = canResumeSecretaryRecruitment(state);
   const showSkinResume = canResumeSecretarySkinOffer(state);
+  const executiveRosterReturnCoach = govExecutiveRosterReturnCoachVisible(state);
 
   const rosterChiefBanner = (
     <section className="secretary-roster-chief-banner" aria-label="Chief of Staff">
@@ -364,34 +368,27 @@ export function SecretaryRosterView({
           state={state}
           dispatch={dispatch}
         >
-          <GovProgramLiveCue
-            state={state}
-            dispatch={dispatch}
-            screen="roster"
-            onLocalAction={(id) => {
-              if (id !== "open-chief-candidate") return;
-              const entries = secretariesInPlayerRoster(state.secretaryUnlocks);
-              const candidate =
-                entries.find((entry) => entry.id !== state.chiefOfStaffId) ??
-                entries[0];
-              if (candidate) setDetailId(candidate.id);
-            }}
-          />
+          <GovProgramExecutiveRosterReturnCoach state={state} />
+          {executiveRosterReturnCoach ? null : (
+            <GovProgramLiveCue
+              state={state}
+              dispatch={dispatch}
+              screen="roster"
+              onLocalAction={(id) => {
+                if (id !== "open-chief-candidate") return;
+                const entries = secretariesInPlayerRoster(
+                  state.secretaryUnlocks,
+                );
+                const candidate =
+                  entries.find((entry) => entry.id !== state.chiefOfStaffId) ??
+                  entries[0];
+                if (candidate) setDetailId(candidate.id);
+              }}
+            />
+          )}
         </ProgressionTabStickyChrome>
       </div>
       <HubSyncedTabScrollBody>
-        <TabPortraitLayout
-          storageKey={SECRETARY_ROSTER_PORTRAIT_SIZE_KEY}
-          portraitSpacer
-          portraitLayout="stretch"
-          parallaxScroll={false}
-          portraitLocked={false}
-          allowPortraitResize={false}
-          className="tab-portrait-fit"
-        >
-          {null}
-        </TabPortraitLayout>
-        <div className="hub-synced-tab-portrait-reveal" aria-hidden />
         {rosterChiefBanner}
         {showRecruitResume ? (
           <section

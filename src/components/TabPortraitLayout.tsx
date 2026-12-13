@@ -4,9 +4,17 @@ import { useTabPortraitParallax } from "../hooks/useTabPortraitParallax";
 export type PortraitSize = "compact" | "large";
 
 function isMobileLayoutPreview(): boolean {
-  return (
-    typeof document !== "undefined" &&
-    document.documentElement.classList.contains("viewport-preview-galaxy-s24")
+  if (typeof document === "undefined") return false;
+  if (document.documentElement.classList.contains("viewport-preview-galaxy-s24")) {
+    return true;
+  }
+  if (document.documentElement.classList.contains("desktop-device-preview")) {
+    return true;
+  }
+  return Boolean(
+    document.querySelector(
+      ".device-preview-webview .app-shell.viewport-preview-simulated-handset",
+    ),
   );
 }
 

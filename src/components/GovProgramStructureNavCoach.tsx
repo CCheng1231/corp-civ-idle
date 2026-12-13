@@ -6,6 +6,8 @@ import {
   govStructureUpgradeCoachAffordBlockedCue,
   govStructureUpgradeCoachBlockedCue,
   govStructureUpgradeCoachCue,
+  govResearchDeptRndNavCoachCue,
+  govResearchDeptRndUpgradeCoachCue,
 } from "../game/govProgram";
 import { GovProgramCoachSpotlight } from "./GovProgramCoachSpotlight";
 
@@ -18,7 +20,9 @@ export function GovProgramStructureNavCoach({
   state,
   dispatch,
 }: GovProgramStructureNavCoachProps) {
-  const navCue = govStructureNavCoachCue(state);
+  const navCue =
+    govStructureNavCoachCue(state) ?? govResearchDeptRndNavCoachCue(state);
+  const researchUpgradeCue = govResearchDeptRndUpgradeCoachCue(state);
   const affordBlockedCue = govStructureUpgradeCoachAffordBlockedCue(state);
   const upgradeCue = govStructureUpgradeCoachCue(state);
   const blockedCue = govStructureUpgradeCoachBlockedCue(state);
@@ -44,6 +48,19 @@ export function GovProgramStructureNavCoach({
         message={navCue.message}
         dimBackground={!navCue.relaxed}
         active
+      />
+    );
+  }
+
+  if (researchUpgradeCue) {
+    return (
+      <GovProgramCoachSpotlight
+        anchorId={researchUpgradeCue.anchorId}
+        message={researchUpgradeCue.message}
+        dimBackground={!researchUpgradeCue.relaxed}
+        active
+        dismissible={researchUpgradeCue.dismissible}
+        dismissLabel={researchUpgradeCue.dismissLabel}
       />
     );
   }

@@ -527,7 +527,13 @@
   width: 100%;
   text-align: center;
   margin: 0;
-  padding: 0.1rem 0.5rem 0.16rem;
+  padding: 0.05rem 0.5rem 0.12rem;
+  flex: 0 0 auto;
+}
+
+.secretary-roster-view.hub-synced-tab-view .hub-synced-tab-scroll-body > .secretary-roster-chief-banner:first-child {
+  margin-top: 0;
+  padding-top: 0;
 }
 
 .secretary-roster-view.hub-synced-tab-view .secretary-roster-chief-banner .secretary-roster-title,

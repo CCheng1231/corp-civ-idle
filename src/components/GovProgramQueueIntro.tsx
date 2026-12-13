@@ -7,6 +7,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { GameAction } from "../game/types";
+import { layoutClampingBounds } from "../hooks/layoutViewport";
 
 interface GovProgramQueueIntroProps {
   dispatch: Dispatch<GameAction>;
@@ -71,11 +72,16 @@ export function GovProgramQueueIntro({
       }
       const r = anchor.getBoundingClientRect();
       const pad = 8;
-      const maxW = Math.min(420, window.innerWidth - pad * 2);
+      const bounds = layoutClampingBounds();
+      const frameW = bounds.right - bounds.left;
+      const maxW = Math.min(420, frameW - pad * 2);
       const width = Math.min(maxW, r.width);
       const left = Math.max(
-        pad,
-        Math.min(r.left + (r.width - width) / 2, window.innerWidth - width - pad),
+        bounds.left + pad,
+        Math.min(
+          r.left + (r.width - width) / 2,
+          bounds.right - width - pad,
+        ),
       );
       const top = r.bottom + 6;
       setStyle({

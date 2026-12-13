@@ -48,6 +48,19 @@ export function OfficeView({ state, dispatch }: OfficeViewProps) {
     }
   }, [state.jobFocusPostingId]);
 
+  useEffect(() => {
+    const coach = state.govProgram?.growthReportCoach;
+    if (
+      state.govProgram?.growthStepId === "growth_report" &&
+      (coach === "reports_tab" || coach === "dismiss_report")
+    ) {
+      setWorkTab("reports");
+    }
+  }, [
+    state.govProgram?.growthReportCoach,
+    state.govProgram?.growthStepId,
+  ]);
+
   const ownerId = activePlayerId(state);
   const branchTransits = state.branchEstablishmentTransits.filter(
     (t) => t.ownerPlayerId === ownerId,

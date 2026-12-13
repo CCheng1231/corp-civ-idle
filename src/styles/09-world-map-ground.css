@@ -4728,6 +4728,9 @@
   .job-posting-engage-btn.btn,
 html.viewport-preview-galaxy-s24
   .map-world-job-engage-body
+  .job-posting-engage-btn.btn,
+.app-shell.viewport-preview-simulated-handset
+  .map-world-job-engage-body
   .job-posting-engage-btn.btn {
   min-height: 0;
   min-width: 0;

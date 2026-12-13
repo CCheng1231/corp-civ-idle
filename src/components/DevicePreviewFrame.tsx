@@ -1,7 +1,27 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Galaxy S24 FHD+ 1080×2340 at DPR 3 → CSS/layout pixels. */
-export const GALAXY_S24_CSS = { width: 360, height: 780 } as const;
+/** Galaxy S24 FHD+ 1080×2340 at DPR 3 → CSS/layout pixels of the panel. */
+const GALAXY_S24_CSS = { width: 360, height: 780 } as const;
+
+/**
+ * Chrome on an S24, portrait, URL bar showing (how the Netlify page opens).
+ * Status bar 32 + omnibox 56 sit above the page. viewport-fit=cover draws
+ * the page under the 24px gesture inset, so 100dvh is 780 − 88 = 692.
+ */
+const GALAXY_S24_CHROME = {
+  statusBar: 32,
+  addressBar: 56,
+  gestureInset: 24,
+} as const;
+
+const GALAXY_S24_BROWSER_VIEWPORT = {
+  width: GALAXY_S24_CSS.width,
+  height:
+    GALAXY_S24_CSS.height -
+    GALAXY_S24_CHROME.statusBar -
+    GALAXY_S24_CHROME.addressBar,
+} as const;
+
 const BEZEL_PAD = 12;
 const OUTER_W = GALAXY_S24_CSS.width + BEZEL_PAD * 2;
 const OUTER_H = GALAXY_S24_CSS.height + BEZEL_PAD * 2;
@@ -43,8 +63,9 @@ export function DevicePreviewFrame({ children }: DevicePreviewFrameProps) {
   return (
     <div className="device-preview-stage" ref={stageRef}>
       <p className="device-preview-caption" ref={captionRef}>
-        Galaxy S24 · {GALAXY_S24_CSS.width}×{GALAXY_S24_CSS.height} CSS ·{" "}
-        1080×2340 @3× · {Math.round(scale * 100)}%
+        Galaxy S24 · Chrome {GALAXY_S24_BROWSER_VIEWPORT.width}×
+        {GALAXY_S24_BROWSER_VIEWPORT.height} · URL bar shown · 1080×2340 @3× ·{" "}
+        {Math.round(scale * 100)}%
       </p>
       <div
         className="device-preview-fit"
@@ -69,14 +90,37 @@ export function DevicePreviewFrame({ children }: DevicePreviewFrameProps) {
                 height: GALAXY_S24_CSS.height,
               }}
             >
+              <div className="device-preview-browser-top" aria-hidden>
+                <div className="device-preview-status-bar">
+                  <span>9:41</span>
+                  <span className="device-preview-status-icons">
+                    <span className="device-preview-status-signal" />
+                    <span className="device-preview-status-battery" />
+                  </span>
+                </div>
+                <div className="device-preview-omnibox-row">
+                  <span className="device-preview-omnibox-home" />
+                  <div className="device-preview-omnibox">
+                    <span className="device-preview-omnibox-lock" />
+                    <span className="device-preview-omnibox-host">
+                      netlify.app
+                    </span>
+                  </div>
+                  <span className="device-preview-omnibox-tab">1</span>
+                  <span className="device-preview-omnibox-menu" />
+                </div>
+              </div>
               <div
                 className="device-preview-webview"
                 style={{
-                  width: GALAXY_S24_CSS.width,
-                  height: GALAXY_S24_CSS.height,
+                  width: GALAXY_S24_BROWSER_VIEWPORT.width,
+                  height: GALAXY_S24_BROWSER_VIEWPORT.height,
                 }}
               >
                 {children}
+              </div>
+              <div className="device-preview-gesture" aria-hidden>
+                <span />
               </div>
             </div>
           </div>
