@@ -1,6 +1,7 @@
 import { doc, runTransaction, type Transaction } from "firebase/firestore";
 import type { JobPosting, JobSiteSlotState } from "../game/types";
 import { seedProceduralJobWorld } from "../game/jobSlots";
+import { parseJobPosting } from "./companySave";
 import { jobPostingsCol } from "./worldDocs";
 import { getDb } from "./firebase";
 import type { OnlineSession } from "./types";
@@ -239,6 +240,59 @@ export async function ensureCanonSharedJobSlots(
         postingId: posting.id,
         generation,
         respawnAt: null,
+      };
+      changed = true;
+    }
+
+    if (changed || !slotSnap.exists()) {
+      tx.set(slotsRef, { slots, schemaVersion: 1 }, { merge: true });
+    }
+  });
+}
+
+/** Clear slot pointers stuck on expired/missing postings so respawn can run. */
+export async function reconcileStaleSharedJobSlots(
+  session: OnlineSession,
+  now: number,
+): Promise<void> {
+  const slotsRef = sharedJobSlotsRef(session.worldId);
+
+  await runTransaction(getDb(), async (tx) => {
+    const slotSnap = await tx.get(slotsRef);
+    let slots = (slotSnap.data()?.slots ?? emptySharedSlotRows()) as JobSiteSlotState[];
+    let changed = false;
+
+    for (let i = 0; i < slots.length; i += 1) {
+      const slot = slots[i]!;
+      if (!slot.postingId) continue;
+
+      const postingRef = doc(jobPostingsCol(session.worldId), slot.postingId);
+      const postingSnap = await tx.get(postingRef);
+
+      let stale = false;
+      if (!postingSnap.exists()) {
+        stale = true;
+      } else {
+        const posting = parseJobPosting(
+          postingSnap.data() as Record<string, unknown>,
+        );
+        if (posting.status !== "open" || posting.expiresAt <= now) {
+          stale = true;
+          if (posting.status === "open" && posting.expiresAt <= now) {
+            tx.set(postingRef, { ...posting, status: "expired" });
+          } else {
+            tx.delete(postingRef);
+          }
+        }
+      }
+
+      if (!stale) continue;
+
+      slots = [...slots];
+      slots[i] = {
+        ...slot,
+        postingId: null,
+        respawnAt: now,
       };
       changed = true;
     }

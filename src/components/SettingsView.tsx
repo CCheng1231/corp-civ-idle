@@ -202,8 +202,14 @@ export function SettingsView({ state, dispatch, session }: SettingsViewProps) {
         }
       } catch (err) {
         console.error("Online access check before mode switch failed", err);
+        const detail =
+          err instanceof OnlineAccessError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Unknown error";
         window.alert(
-          "Could not verify online access. Check Firebase config, Google sign-in, and Firestore rules.",
+          `${detail}\n\nOnline mode needs Google sign-in and an access key on this browser. Use Switch account if you have not connected yet.`,
         );
         return;
       }

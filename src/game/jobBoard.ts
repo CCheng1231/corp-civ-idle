@@ -13,6 +13,7 @@ import {
   jobSiteRegionForPosting,
   towerById,
 } from "./mapWorld";
+import { formatQueueTimeCompactMs, formatQueueTimeMs } from "./timers";
 import type {
   GameState,
   JobDefinition,
@@ -23,6 +24,13 @@ import type {
   MapRegion,
   TowerId,
 } from "./types";
+
+export function isJobPostingLive(
+  posting: JobPosting,
+  now = Date.now(),
+): boolean {
+  return posting.status === "open" && posting.expiresAt > now;
+}
 
 export type JobSiteKindFilter = JobLocationType;
 
@@ -155,8 +163,8 @@ export const JOB_BOARD_SORT_LABELS: Record<JobBoardSort, string> = {
   title_az: "Title (A–Z)",
 };
 
-export function openJobPostings(state: GameState): JobPosting[] {
-  return state.jobPostings.filter((posting) => posting.status === "open");
+export function openJobPostings(state: GameState, now = Date.now()): JobPosting[] {
+  return state.jobPostings.filter((posting) => isJobPostingLive(posting, now));
 }
 
 /** Shared map contracts. Private scout finds stay off this list. */
@@ -309,6 +317,19 @@ export function formatJobPostingExpiresHours(
   const hours = msLeft / 3_600_000;
   if (hours < 1) return "<1hr";
   return `${Math.floor(hours)}hr`;
+}
+
+/** Countdown until a contract expires (not the same as queue “Finishing…”). */
+export function formatJobPostingExpiresRemaining(
+  expiresAt: number,
+  now = Date.now(),
+  options?: { compact?: boolean },
+): string {
+  if (expiresAt <= now) return "Expired";
+  const msLeft = expiresAt - now;
+  return options?.compact
+    ? formatQueueTimeCompactMs(msLeft)
+    : formatQueueTimeMs(msLeft);
 }
 
 /** @deprecated Use formatJobPostingExpiresHours */

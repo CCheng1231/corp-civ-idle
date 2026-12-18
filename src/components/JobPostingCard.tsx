@@ -34,7 +34,7 @@ import {
   jobSiteRegionForPosting,
 } from "../game/mapWorld";
 import { jobTravelHexesToCoord } from "../game/mapTravel";
-import { formatTimerRemaining } from "../game/timers";
+import { formatJobPostingExpiresRemaining } from "../game/jobBoard";
 import { totalAssigned } from "../game/unitEffects";
 import { assessJobSecurity } from "../game/jobSecurity";
 import type {
@@ -174,8 +174,7 @@ export function JobPostingCard({
     previewLead,
   );
   const disabled = engageLocked || Boolean(blockReason);
-  const expiresIn = formatTimerRemaining(
-    state,
+  const expiresIn = formatJobPostingExpiresRemaining(
     posting.expiresAt,
     Date.now(),
   );

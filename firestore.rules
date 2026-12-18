@@ -51,11 +51,16 @@ service cloud.firestore {
       return request.auth.token.firebase.sign_in_provider == 'google.com';
     }
 
+    function normalizedEmail(email) {
+      return email is string ? email.lower() : '';
+    }
+
     function accessKeyEmailLockOk(worldId, keyId) {
       let key = get(accessKeyPath(worldId, keyId)).data;
       return !('lockedEmail' in key)
         || key.lockedEmail == ''
-        || (request.auth.token.email is string && key.lockedEmail == request.auth.token.email);
+        || (request.auth.token.email is string
+            && normalizedEmail(key.lockedEmail) == normalizedEmail(request.auth.token.email));
     }
 
     // Default deny

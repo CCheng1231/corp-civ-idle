@@ -10,6 +10,7 @@ import {
   respawnDelayMsForSlot,
   rollProceduralJob,
 } from "./jobProcedural";
+import { isJobPostingLive } from "./jobBoard";
 import { isOnlineMode } from "../multiplayer/playerHq";
 
 function worldSeedForState(state: GameState): string {
@@ -313,22 +314,29 @@ export function processJobSiteSlots(
     if (slot.postingId) {
       const posting = next.jobPostings.find((p) => p.id === slot.postingId);
       if (!posting) {
-        slots[i] = { ...slot, postingId: null };
+        next =
+          slot.respawnAt == null
+            ? scheduleSlotRespawn(next, slot.locationId, slot.slotIndex, now)
+            : { ...next, jobSiteSlots: slots.map((s, idx) => (idx === i ? { ...slot, postingId: null } : s)) };
+        slots = [...(next.jobSiteSlots ?? slots)];
         continue;
       }
-      if (
-        !online &&
-        posting.status === "open" &&
-        posting.expiresAt <= now
-      ) {
-        const expired: JobPosting = { ...posting, status: "expired" };
-        next = {
-          ...next,
-          jobPostings: next.jobPostings.map((p) =>
-            p.id === posting.id ? expired : p,
-          ),
-        };
-        next = closeSlotAfterPostingEnd(next, slot.locationId, slot.slotIndex, now);
+      if (!online && !isJobPostingLive(posting, now)) {
+        next =
+          posting.status === "open" && posting.expiresAt <= now
+            ? {
+                ...next,
+                jobPostings: next.jobPostings.map((p) =>
+                  p.id === posting.id ? { ...p, status: "expired" as const } : p,
+                ),
+              }
+            : next;
+        next = closeSlotAfterPostingEnd(
+          next,
+          slot.locationId,
+          slot.slotIndex,
+          now,
+        );
         slots = [...(next.jobSiteSlots ?? slots)];
       }
       continue;

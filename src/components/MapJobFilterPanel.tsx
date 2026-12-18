@@ -19,7 +19,7 @@ import {
   jobSiteLabelForPosting,
   jobSiteRegionForPosting,
 } from "../game/mapWorld";
-import { formatTimerRemainingCompact } from "../game/timers";
+import { formatJobPostingExpiresRemaining } from "../game/jobBoard";
 import type { GameState, JobPosting } from "../game/types";
 
 interface MapJobFilterPanelProps {
@@ -288,10 +288,10 @@ export function MapJobFilterPanel({
                           <span className="map-job-filter-row-meta-payout">
                             T{def.tier} · {payout} ·{" "}
                             {distanceHx} Hx · Exp{" "}
-                            {formatTimerRemainingCompact(
-                              state,
+                            {formatJobPostingExpiresRemaining(
                               posting.expiresAt,
                               now,
+                              { compact: true },
                             )}
                           </span>
                         </span>

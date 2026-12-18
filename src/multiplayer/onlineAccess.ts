@@ -77,7 +77,18 @@ export async function loadBrowserBinding(
   signedInUser?: User,
 ): Promise<BrowserBinding | null> {
   const user = signedInUser ?? (await requireOnlineUser());
-  const snap = await getDoc(bindingRef(worldId, user.uid));
+  let snap;
+  try {
+    snap = await getDoc(bindingRef(worldId, user.uid));
+  } catch (err) {
+    const code = (err as FirestoreError).code;
+    if (code === "permission-denied") {
+      throw new OnlineAccessError(
+        "Access denied reading your online binding. Deploy firestore.rules to this Firebase project, sign in with Google, and redeem your access key at the account gate.",
+      );
+    }
+    throw err;
+  }
   if (!snap.exists()) return null;
 
   const data = snap.data();

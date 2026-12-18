@@ -20,6 +20,7 @@ import {
 import type { OnlineSession, WorldMeta } from "./types";
 import {
   ensureCanonSharedJobSlots,
+  reconcileStaleSharedJobSlots,
   scheduleSharedSlotRespawn,
   reseedSharedJobPostings,
   spawnReadySharedJobSlots,
@@ -172,6 +173,7 @@ export async function maintainOnlineJobSlots(
   session: OnlineSession,
   now: number,
 ): Promise<void> {
+  await reconcileStaleSharedJobSlots(session, now);
   await ensureCanonSharedJobSlots(session, now);
   await spawnReadySharedJobSlots(session, now);
 }

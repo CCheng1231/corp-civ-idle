@@ -18,6 +18,7 @@ import {
   formatJobDurationSec,
   jobBoardFilterOptions,
   JOB_BOARD_SORT_LABELS,
+  formatJobPostingExpiresRemaining,
   openJobPostings,
   type JobBoardFilters,
   type JobBoardSort,
@@ -30,7 +31,6 @@ import {
 } from "../game/jobs";
 import { pruneAssignmentForJob } from "../game/jobUnitTier";
 import { REGION_LABELS, jobSiteLabelForPosting, jobSiteRegionForPosting, towerById } from "../game/mapWorld";
-import { formatTimerRemainingCompact } from "../game/timers";
 import { jobWorkDurationSec } from "../game/secretaryEffects";
 import type { GameAction, GameState } from "../game/types";
 import { JobPostingCard } from "./JobPostingCard";
@@ -674,10 +674,10 @@ export function JobBoard({
                       )}
                     </td>
                     <td className="job-board-col-expires">
-                      {formatTimerRemainingCompact(
-                        state,
+                      {formatJobPostingExpiresRemaining(
                         posting.expiresAt,
                         now,
+                        { compact: true },
                       )}
                     </td>
                   </tr>

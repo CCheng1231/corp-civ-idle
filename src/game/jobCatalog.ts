@@ -52,12 +52,18 @@ export function jobDefinitionForPosting(posting: JobPosting): JobDefinition {
   return jobDefinitionFromPosting(posting);
 }
 
+function liveWorldPostings(state: GameState, now = Date.now()): JobPosting[] {
+  return state.jobPostings.filter(
+    (p) =>
+      p.status === "open" && p.board !== "private" && p.expiresAt > now,
+  );
+}
+
 export function postingsForMajorHub(
   state: GameState,
   majorHubId: MajorHubId,
 ): JobPosting[] {
-  return state.jobPostings.filter((p) => {
-    if (p.status !== "open" || p.board === "private") return false;
+  return liveWorldPostings(state).filter((p) => {
     if (p.majorHubId === majorHubId) return true;
     try {
       const def = jobDefinitionForPosting(p);
@@ -72,8 +78,7 @@ export function postingsForTower(
   state: GameState,
   towerId: TowerId,
 ): JobPosting[] {
-  return state.jobPostings.filter((p) => {
-    if (p.status !== "open" || p.board === "private") return false;
+  return liveWorldPostings(state).filter((p) => {
     if (p.towerId === towerId) return true;
     try {
       const def = jobDefinitionForPosting(p);
@@ -88,8 +93,7 @@ export function postingsForCommercialLot(
   state: GameState,
   commercialLotId: CommercialLotId,
 ): JobPosting[] {
-  return state.jobPostings.filter((p) => {
-    if (p.status !== "open" || p.board === "private") return false;
+  return liveWorldPostings(state).filter((p) => {
     if (p.commercialLotId === commercialLotId) return true;
     try {
       const def = jobDefinitionForPosting(p);
@@ -104,12 +108,7 @@ export function postingsForLocationId(
   state: GameState,
   locationId: string,
 ): JobPosting[] {
-  return state.jobPostings.filter(
-    (p) =>
-      p.status === "open" &&
-      p.board !== "private" &&
-      p.locationId === locationId,
-  );
+  return liveWorldPostings(state).filter((p) => p.locationId === locationId);
 }
 
 export function postingById(

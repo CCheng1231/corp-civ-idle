@@ -46,6 +46,7 @@ import { defaultPlayerBranchName } from "../game/branchNaming";
 import { activePlayerId } from "../multiplayer/playerHq";
 import {
   formatJobDurationSec,
+  formatJobPostingExpiresRemaining,
 } from "../game/jobBoard";
 import { formatContractBonus, formatContractPayout } from "../game/contractIntel";
 import {
@@ -71,10 +72,7 @@ import {
   POLICE_PRECINCT_CHARGES_TO_FILL,
   POLICE_STATION_LOCATION_ID,
 } from "../game/policePrecinct";
-import {
-  formatTimerRemaining,
-  formatTimerRemainingCompact,
-} from "../game/timers";
+import { formatTimerRemaining } from "../game/timers";
 import { jobWorkDurationSec } from "../game/secretaryEffects";
 import type {
   AxialCoord,
@@ -585,12 +583,11 @@ function HexContractsSection({
                             {def.title}{" "}
                             <span className="map-hex-job-expires-hr">
                               · Expires{" "}
-                              {formatTimerRemainingCompact(
-                                gameState,
+                              {formatJobPostingExpiresRemaining(
                                 posting.expiresAt,
                                 now,
+                                { compact: true },
                               )}
-                              {posting.expiresAt <= now ? " · Expired" : ""}
                             </span>
                             {engaged ? (
                               <>
