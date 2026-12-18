@@ -130,7 +130,7 @@ function anchorHubId(state: GameState, region: MapRegion): MajorHubId {
   pool.sort(
     (a, b) => axialDistance(from, a.coord) - axialDistance(from, b.coord),
   );
-  return pool[0]!.id;
+  return pool[0]!.id as MajorHubId;
 }
 
 export function startPrivateScout(

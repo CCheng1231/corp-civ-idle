@@ -300,7 +300,7 @@ export function OfficeView({ state, dispatch }: OfficeViewProps) {
             <SecretaryBriefing
               state={state}
               dispatch={dispatch}
-              workTab={displayWorkTab === "board" ? "reports" : displayWorkTab}
+              workTab={displayWorkTab}
             />
           )}
         </div>

@@ -37,7 +37,7 @@ describe("recommended deploy crew", () => {
       part_timer: 40,
       mall_cop: 10,
     });
-    const crew = recommendedDeployCrew(state, posting(), 1);
+    const crew = recommendedDeployCrew(state, posting());
     expect(crew.assignment).toEqual({ fresh_graduate: 25, mall_cop: 3 });
     expect(crew.short).toBe(false);
   });
@@ -52,7 +52,6 @@ describe("recommended deploy crew", () => {
     const crew = recommendedDeployCrew(
       state,
       posting({ tier: 2, minUnitTier: 2, unitHoursTotal: 10, durationSec: 7200 }),
-      1,
     );
     expect(crew.target).toEqual({ office_clerk: 5, mall_cop: 2 });
   });
@@ -63,7 +62,7 @@ describe("recommended deploy crew", () => {
       fresh_graduate: 10,
       mall_cop: 1,
     });
-    const crew = recommendedDeployCrew(state, posting(), 1);
+    const crew = recommendedDeployCrew(state, posting());
     expect(crew.assignment).toEqual({ fresh_graduate: 10, mall_cop: 1 });
     expect(crew.short).toBe(true);
   });
@@ -82,7 +81,7 @@ describe("recommended deploy crew", () => {
   it("sends workers with no guards when the office has none", () => {
     const state = createInitialState(1);
     state.contractorsByLocation.hq = emptyUnitRoster({ fresh_graduate: 25 });
-    const crew = recommendedDeployCrew(state, posting(), 1);
+    const crew = recommendedDeployCrew(state, posting());
     expect(crew.assignment).toEqual({ fresh_graduate: 25 });
     expect(crew.short).toBe(true);
   });

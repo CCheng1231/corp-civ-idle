@@ -127,7 +127,7 @@ function crewLine(assignment: UnitAssignment, spent: boolean): string {
   return spent ? `Cost: ${who}` : `Recalled: ${who}`;
 }
 
-function bonusReportLine(posting: JobPosting, def: JobDefinition): string {
+function bonusReportLine(def: JobDefinition): string {
   const parts: string[] = [];
   const supply = Math.max(0, Math.floor(def.completionPayout?.supply ?? 0));
   const connection = Math.max(0, Math.floor(def.completionPayout?.connection ?? 0));
@@ -189,7 +189,7 @@ function solidReportLines(
       poolCash: hiddenTotalCash(def),
     }),
     formatContractPayout({ ...posting, tier: 1 }),
-    bonusReportLine(posting, def),
+    bonusReportLine(def),
   ];
   const crew = recommendedCrewLine(def);
   if (crew) lines.push(`Recommended crew · ${crew}`);
@@ -417,7 +417,7 @@ export function intelReportDisplayLines(
     if (spent) return [`Cost: ${costParts(spent[1])}`];
     if (line.includes("Cash on Finish") && posting) {
       try {
-        return [bonusReportLine(posting, jobDefinitionForPosting(posting))];
+        return [bonusReportLine(jobDefinitionForPosting(posting))];
       } catch {
         return [line];
       }
