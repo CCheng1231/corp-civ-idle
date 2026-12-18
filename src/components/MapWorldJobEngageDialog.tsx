@@ -14,6 +14,8 @@ interface MapWorldJobEngageDialogProps {
   posting: JobPosting;
   onClose: () => void;
   onEngaged?: (postingId: string) => void;
+  /** Prefill from Deploy Recommended. The player can still change the crew. */
+  initialAssignment?: UnitAssignment;
 }
 
 export function MapWorldJobEngageDialog({
@@ -22,12 +24,15 @@ export function MapWorldJobEngageDialog({
   posting,
   onClose,
   onEngaged,
+  initialAssignment,
 }: MapWorldJobEngageDialogProps) {
   const officeId = resolveOfficeLocation(state);
   const officeRoster = rosterAt(state, officeId);
   const [crewByPosting, setCrewByPosting] = useState<
     Record<string, UnitAssignment>
-  >({});
+  >(() =>
+    initialAssignment ? { [posting.id]: initialAssignment } : {},
+  );
 
   const assignment = useMemo(() => {
     const base = emptyAssignmentForJob(

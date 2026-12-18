@@ -2,23 +2,28 @@ import { useState, type Dispatch } from "react";
 import { formatNumber, rosterAt } from "../game/constants";
 import { resolveOfficeLocation, isAllOfficesSelected } from "../game/officeSelection";
 import {
-  actualShiftReturnPerHour,
-  JOB_ENGAGE_CAPPED_SHIFT_HINT,
+  formatContractBonus,
+  formatContractInfo,
+  formatContractPayout,
+} from "../game/contractIntel";
+import {
+  isPostingIntelSolid,
+  recommendedCrewAssignment,
+  recommendedCrewLine,
+} from "../game/intelTrip";
+import {
   COMPLETION_BANDS,
   completionBand,
   completionBandLabel,
   jobDefinitionForPosting,
-  JOB_SIZE_LABELS,
-  JOB_SIZES,
-  jobCompletionSupplyBonus,
-  jobCompletionConnectionBonus,
+  hiddenTotalCash,
   LOCATION_TYPE_LABELS,
   jobEngagementTravelSupplyCost,
   returnPerHour,
   validateEngagementAssignment,
 } from "../game/jobs";
 import { requiredMinUnitTierForJob } from "../game/jobUnitTier";
-import { formatJobDurationSec } from "../game/jobBoard";
+import { RECRUITMENT_UNITS } from "../game/recruitmentData";
 import { jobWorkDurationSec, teamLeadJobIncomeMult } from "../game/secretaryEffects";
 import { secretaryById } from "../game/secretaryData";
 import { availableTeamLeadSecretaries } from "../game/secretaryTeamLead";
@@ -31,18 +36,15 @@ import {
 import { jobTravelHexesToCoord } from "../game/mapTravel";
 import { formatTimerRemaining } from "../game/timers";
 import { totalAssigned } from "../game/unitEffects";
-import {
-  assessJobSecurity,
-  formatJobSecurityEngageNote,
-} from "../game/jobSecurity";
+import { assessJobSecurity } from "../game/jobSecurity";
 import type {
   CompletionBand,
   GameAction,
   GameState,
   JobPosting,
-  JobSize,
   SecretaryId,
   UnitAssignment,
+  UnitId,
 } from "../game/types";
 import { MissionCrewPicker } from "./MissionCrewPicker";
 
@@ -135,10 +137,25 @@ export function JobPostingCard({
     ? teamLeadJobIncomeMult(state, previewLead)
     : 1;
   const expectedPerHour = returnPerHour(def, unitCount) * incomeMult;
-  const actualPerHour = actualShiftReturnPerHour(def, posting, unitCount) * incomeMult;
-  const completionSupply = jobCompletionSupplyBonus(def);
-  const completionConnection = jobCompletionConnectionBonus(def);
-  const bonusPctLabel = Math.round(def.bonusPercent * 100);
+  const shiftSec = jobWorkDurationSec(state, def.durationSec, {
+    teamLeadSecretaryId: previewLead,
+    definitionId: def.id,
+  });
+  const revealed = isPostingIntelSolid(state, posting.id);
+  const contractInfo = formatContractInfo({
+    tier: def.tier,
+    durationSec: shiftSec,
+    poolCash: hiddenTotalCash(def),
+    revealed,
+  });
+  const payoutLabel = formatContractPayout(posting, "card", revealed);
+  const bonusLabel = formatContractBonus({
+    tier: def.tier,
+    bonusPercent: def.bonusPercent,
+    completionPayout: def.completionPayout,
+    revealed,
+  });
+  const hideExactRate = def.tier >= 2 && !revealed;
   const travelHexes = jobTravelHexesToCoord(
     state,
     officeId,
@@ -163,32 +180,22 @@ export function JobPostingCard({
     Date.now(),
   );
 
-  const showPayNote =
-    unitCount > 0 && actualPerHour + 0.05 < expectedPerHour;
-  const securityNote = formatJobSecurityEngageNote(
-    assessJobSecurity(state, assignment, posting, def, Date.now()),
+  const security = assessJobSecurity(state, assignment, posting, def, Date.now());
+  const defenseAssigned = RECRUITMENT_UNITS.some(
+    (unit) => unit.category === "defense" && (assignment[unit.id] ?? 0) > 0,
   );
-  const engageNoteParts = [
-    showPayNote ? JOB_ENGAGE_CAPPED_SHIFT_HINT : null,
-    securityNote,
-  ].filter(Boolean);
-  const engageNote =
-    engageNoteParts.length > 0 ? engageNoteParts.join(" ") : null;
-
-  const completionParts: string[] = [];
-  if (completionSupply > 0) {
-    completionParts.push(`${formatNumber(completionSupply)} SUP`);
-  }
-  if (completionConnection > 0) {
-    completionParts.push(`${formatNumber(completionConnection)} CON`);
-  }
-  completionParts.push(`${bonusPctLabel}% cash`);
-  const completionSummary = completionParts.join(" · ");
+  const crewInDanger =
+    unitCount > 0 && !defenseAssigned && !security.policeAuraActive;
+  const engageNote = crewInDanger
+    ? "Warning: This team does not have any security"
+    : null;
 
   return (
     <article
       className={`project-card job-posting-card${
-        mapEngage ? " job-posting-card--map-engage" : ""
+        mapEngage
+          ? ` job-posting-card--map-engage job-posting-card-tier-${def.tier}`
+          : ""
       }`}
     >
       <header>
@@ -221,62 +228,30 @@ export function JobPostingCard({
             : undefined
         }
       >
-        <li>
+        <li className="job-posting-fact-tier">
           <span className="job-posting-fact-label">Tier</span>
           <span>{def.tier}</span>
         </li>
-        <li>
-          <span className="job-posting-fact-label">Size</span>
-          <MetaTip<JobSize>
-            tipId={`job-size-tip-${posting.id}`}
-            current={def.size}
-            options={JOB_SIZES}
-            labelFor={(size) => JOB_SIZE_LABELS[size]}
-            classFor={(size) => `job-size-band job-size-band-${size}`}
-          />
+        <li className="job-posting-fact-dur">
+          <span className="job-posting-fact-label">Contract</span>
+          <span>{contractInfo}</span>
         </li>
-        <li>
-          <span className="job-posting-fact-label">Shift</span>
-          <span>
-            {formatJobDurationSec(
-              jobWorkDurationSec(state, def.durationSec, {
-                teamLeadSecretaryId: previewLead,
-                definitionId: def.id,
-              }),
-            )}
+        <li className="job-posting-fact-payout">
+          <span className="job-posting-fact-label">Payout</span>
+          <span>{payoutLabel}</span>
+        </li>
+        <li className="job-posting-fact-bonus">
+          <span className="job-posting-fact-label">Bonus</span>
+          <span
+            className={
+              def.tier >= 2 && !revealed
+                ? "job-posting-bonus-unknown"
+                : "job-posting-bonus-known"
+            }
+          >
+            {bonusLabel}
           </span>
         </li>
-        <li>
-          <span className="job-posting-fact-label">Payout</span>
-          <span>${def.cashPerUnitHour}/unit-hour</span>
-        </li>
-        {mapEngage ? (
-          <li>
-            <span className="job-posting-fact-label">Completion</span>
-            <span>{completionSummary}</span>
-          </li>
-        ) : (
-          <>
-            {completionSupply > 0 ? (
-              <li>
-                <span className="job-posting-fact-label">Bonus</span>
-                <span>{formatNumber(completionSupply)} SUP on completion</span>
-              </li>
-            ) : null}
-            {completionConnection > 0 ? (
-              <li>
-                <span className="job-posting-fact-label">Bonus</span>
-                <span>
-                  {formatNumber(completionConnection)} CON on completion
-                </span>
-              </li>
-            ) : null}
-            <li>
-              <span className="job-posting-fact-label">Completion cash</span>
-              <span>{bonusPctLabel}% of contract on finish</span>
-            </li>
-          </>
-        )}
         <li>
           <span className="job-posting-fact-label">
             {mapEngage ? "Progress" : "Completion"}
@@ -341,6 +316,25 @@ export function JobPostingCard({
         </label>
       ) : null}
       <div className="job-posting-engage">
+        <div className="job-posting-engage-actions">
+        {revealed ? (
+          <button
+            type="button"
+            className="btn job-posting-loadout-btn"
+            onClick={() => {
+              const target = recommendedCrewAssignment(def);
+              const next: UnitAssignment = {};
+              for (const [unitId, raw] of Object.entries(target)) {
+                const have = officeRoster[unitId as UnitId] ?? 0;
+                const count = Math.min(Math.max(0, raw ?? 0), have);
+                if (count > 0) next[unitId as UnitId] = count;
+              }
+              onAssignmentChange(next);
+            }}
+          >
+            Optimized loadout
+          </button>
+        ) : null}
         <button
           type="button"
           id={coachEngageHighlight ? "gov-coach-anchor-job-engage" : undefined}
@@ -358,14 +352,26 @@ export function JobPostingCard({
           }}
         >
           {blockReason ??
-            (mapEngage
+            (mapEngage || hideExactRate
               ? "Engage"
               : unitCount > 0
                 ? `Engage · $${formatNumber(expectedPerHour)}/hr`
-                : "Engage")}
+                : "Engage"          )}
         </button>
+        </div>
+        {revealed && recommendedCrewLine(def) ? (
+          <p className="job-posting-recommended">
+            Recommended · {recommendedCrewLine(def)}
+          </p>
+        ) : null}
         {engageNote ? (
-          <p className="muted job-posting-engage-note">{engageNote}</p>
+          <p
+            className={`job-posting-engage-note${
+              crewInDanger ? " is-danger" : " muted"
+            }`}
+          >
+            {engageNote}
+          </p>
         ) : null}
       </div>
     </article>

@@ -4,6 +4,7 @@ import {
   jobSitesForSettings,
   type JobSiteDefinition,
 } from "./jobSites";
+import { postingWithPayoutRange } from "./contractIntel";
 import {
   proceduralDefinitionId,
   respawnDelayMsForSlot,
@@ -70,7 +71,7 @@ function buildPosting(
     generation,
   });
   const definitionId = proceduralDefinitionId(site.id, slotIndex, generation);
-  return {
+  return postingWithPayoutRange({
     id: newPostingId(site.id, slotIndex, generation, now),
     definitionId,
     locationId: site.id,
@@ -96,7 +97,7 @@ function buildPosting(
     unitHoursCompleted: 0,
     status: "open",
     contributors: [],
-  };
+  });
 }
 
 export function spawnPostingForSlot(

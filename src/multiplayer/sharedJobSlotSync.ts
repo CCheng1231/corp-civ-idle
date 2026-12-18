@@ -13,6 +13,7 @@ import {
   jobSitesForSettings,
   type JobSiteDefinition,
 } from "../game/jobSites";
+import { postingWithPayoutRange } from "../game/contractIntel";
 import {
   proceduralDefinitionId,
   rollProceduralJob,
@@ -46,7 +47,7 @@ function buildPosting(
     generation,
   });
   const definitionId = proceduralDefinitionId(site.id, slotIndex, generation);
-  return {
+  return postingWithPayoutRange({
     id: newPostingId(site.id, slotIndex, generation, now),
     definitionId,
     locationId: site.id,
@@ -72,7 +73,7 @@ function buildPosting(
     unitHoursCompleted: 0,
     status: "open",
     contributors: [],
-  };
+  });
 }
 
 export function emptySharedSlotRows(): JobSiteSlotState[] {

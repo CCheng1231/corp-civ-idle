@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch } from "react";
 import {
-  LOG_CATEGORY_LABELS,
   LOG_FILTER_GROUPS,
+  isVisibleLogEntry,
   MAX_ACTIVITY_LOG_ENTRIES,
   formatLogTimeCellParts,
-  logEntryCashTag,
-  logEntryHeadline,
-  officeLabel,
+  logEntryCard,
 } from "../game/logbook";
 import type { GameAction, GameState, LogCategory } from "../game/types";
 import { isAllOfficesSelected } from "../game/officeSelection";
@@ -16,6 +14,7 @@ import { ProgressionTabStickyChrome } from "./ProgressionTabStickyChrome";
 import { HubSyncedTabBackground } from "./HubSyncedTabBackground";
 import { HubSyncedTabScrollBody } from "./HubSyncedTabScrollBody";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { SecretaryDeskTabs } from "./SecretaryBriefing";
 import { useDragScroll } from "../hooks/useDragScroll";
 
 const LOGBOOK_PORTRAIT_SIZE_KEY = "corp-civ-idle-logbook-portrait-size";
@@ -50,6 +49,7 @@ export function LogbookView({ state, dispatch }: LogbookViewProps) {
   const [page, setPage] = useState(0);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [openEntryId, setOpenEntryId] = useState<string | null>(null);
   const [selectedFilterIds, setSelectedFilterIds] = useState<Set<string>>(() =>
     initialFilterIds(filterId),
   );
@@ -66,7 +66,7 @@ export function LogbookView({ state, dispatch }: LogbookViewProps) {
     !selectedFilterIds.has("all") && selectedFilterIds.size > 0;
 
   const filtered = useMemo(() => {
-    let entries = state.activityLog;
+    let entries = state.activityLog.filter(isVisibleLogEntry);
     if (!isAllOfficesSelected(state.selectedOffice)) {
       entries = entries.filter(
         (entry) => entry.officeId === state.selectedOffice,
@@ -194,7 +194,7 @@ export function LogbookView({ state, dispatch }: LogbookViewProps) {
 
   const logbookBelowPortrait = (
     <>
-      {logbookNotes}
+      <SecretaryDeskTabs active="log" dispatch={dispatch} />
       <div className="logbook-activity-panel">
         <div className="logbook-activity-toolbar">
           <div className="logbook-filter-popover-wrap" ref={filterPopoverRef}>
@@ -305,45 +305,120 @@ export function LogbookView({ state, dispatch }: LogbookViewProps) {
             <ul className="logbook-entry-list" aria-label="Activity log">
               {pageRows.map((entry) => {
                 const { date, time } = formatLogTimeCellParts(entry.at);
-                const cashTag = logEntryCashTag(entry, state.activityLog);
-                const siteLabel = entry.officeId
-                  ? officeLabel(entry.officeId, state)
-                  : null;
-                return (
-                  <li
-                    key={entry.id}
-                    id={`logbook-entry-${entry.id}`}
-                    className={[
-                      "logbook-entry-card",
-                      highlightId === entry.id ? "logbook-row-highlight" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  >
-                    <p className="logbook-entry-headline">
-                      {logEntryHeadline(entry)}
-                    </p>
-                    <div className="logbook-entry-meta">
+                const card = logEntryCard(entry, state.activityLog, state);
+                const collapsedFacts = card.kicker ? [] : card.facts;
+                const slideFacts = card.kicker ? card.facts : [];
+                const details = card.details ?? [];
+                const expandable = slideFacts.length > 0 || details.length > 0;
+                const open = openEntryId === entry.id;
+                const summary = (
+                  <>
+                    <div className="logbook-entry-top">
+                      {card.kicker ? (
+                        <span className="logbook-entry-kicker">{card.kicker}</span>
+                      ) : (
+                        <p className="logbook-entry-title logbook-entry-title-inline">
+                          {card.title}
+                        </p>
+                      )}
                       <time
                         dateTime={new Date(entry.at).toISOString()}
                         className="logbook-entry-time"
                       >
                         {date} {time}
                       </time>
-                      <span className="logbook-tag logbook-tag-compact">
-                        {LOG_CATEGORY_LABELS[entry.category]}
-                      </span>
-                      {siteLabel ? (
-                        <span className="logbook-tag logbook-tag-compact logbook-tag-site">
-                          {siteLabel}
-                        </span>
-                      ) : null}
-                      {cashTag ? (
-                        <span className="logbook-tag logbook-tag-compact logbook-tag-cash">
-                          {cashTag}
-                        </span>
-                      ) : null}
                     </div>
+                    {card.kicker ? (
+                      <p className="logbook-entry-title">{card.title}</p>
+                    ) : null}
+                    {collapsedFacts.length > 0 ? (
+                      <p className="logbook-entry-facts">
+                        {collapsedFacts.map((fact, index) => (
+                          <span key={`${fact.text}-${index}`}>
+                            {index > 0 ? (
+                              <span className="logbook-entry-fact-sep" aria-hidden="true">
+                                {" "}
+                                ·{" "}
+                              </span>
+                            ) : null}
+                            <span
+                              className={
+                                fact.emphasis === "cash" ? "logbook-entry-cash" : undefined
+                              }
+                            >
+                              {fact.text}
+                            </span>
+                          </span>
+                        ))}
+                      </p>
+                    ) : null}
+                  </>
+                );
+                return (
+                  <li
+                    key={entry.id}
+                    id={`logbook-entry-${entry.id}`}
+                    className={[
+                      "logbook-entry-card",
+                      entry.summary.startsWith("Private scout")
+                        ? "logbook-entry-card--private"
+                        : "",
+                      expandable ? "logbook-entry-card--expandable" : "",
+                      open ? "is-open" : "",
+                      highlightId === entry.id ? "logbook-row-highlight" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                  >
+                    {expandable ? (
+                    <button
+                      type="button"
+                      className="logbook-entry-toggle"
+                      aria-expanded={open}
+                      onClick={() =>
+                        setOpenEntryId((current) => (current === entry.id ? null : entry.id))
+                      }
+                    >
+                      {summary}
+                    </button>
+                    ) : (
+                    <div className="logbook-entry-toggle">{summary}</div>
+                    )}
+                    {expandable ? (
+                      <div className="logbook-entry-slide">
+                        <div className="logbook-entry-slide-inner">
+                          {details.some((line) => line.includes("×")) ? (
+                            <p className="logbook-entry-detail-label">Spent</p>
+                          ) : null}
+                          {details.map((line) => (
+                            <p key={line} className="logbook-entry-detail">
+                              {line}
+                            </p>
+                          ))}
+                          {slideFacts.length > 0 ? (
+                            <p className="logbook-entry-facts">
+                              {slideFacts.map((fact, index) => (
+                                <span key={`${fact.text}-${index}`}>
+                                  {index > 0 ? (
+                                    <span className="logbook-entry-fact-sep" aria-hidden="true">
+                                      {" "}
+                                      ·{" "}
+                                    </span>
+                                  ) : null}
+                                  <span
+                                    className={
+                                      fact.emphasis === "cash" ? "logbook-entry-cash" : undefined
+                                    }
+                                  >
+                                    {fact.text}
+                                  </span>
+                                </span>
+                              ))}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
                   </li>
                 );
               })}
@@ -386,6 +461,7 @@ export function LogbookView({ state, dispatch }: LogbookViewProps) {
           </div>
         )}
       </div>
+      {logbookNotes}
     </>
   );
 

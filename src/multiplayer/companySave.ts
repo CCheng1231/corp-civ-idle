@@ -176,6 +176,10 @@ export function parseJobPosting(data: Record<string, unknown>): JobPosting {
       data.expirationSec != null ? Number(data.expirationSec) : undefined,
     cashPerUnitHour:
       data.cashPerUnitHour != null ? Number(data.cashPerUnitHour) : undefined,
+    payoutRangeMin:
+      data.payoutRangeMin != null ? Number(data.payoutRangeMin) : undefined,
+    payoutRangeMax:
+      data.payoutRangeMax != null ? Number(data.payoutRangeMax) : undefined,
     unitHoursTotal:
       data.unitHoursTotal != null ? Number(data.unitHoursTotal) : undefined,
     bonusPercent:

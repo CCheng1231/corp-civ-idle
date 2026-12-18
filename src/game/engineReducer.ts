@@ -72,6 +72,12 @@ import {
   jobDefinitionForEngagement
 } from "./jobs";
 import {
+  dismissIntelReport,
+  recallIntelTrip,
+  startIntelTrip,
+} from "./intelTrip";
+import { startPrivateScout } from "./privateScout";
+import {
   applyOnlineDevRestrictions,
   canonicalCompanyPresenceMap,
   isOnlineMode
@@ -1340,6 +1346,29 @@ function reduceGameState(state: GameState, action: GameAction): GameState {
       const now = Date.now();
       return cancelJobEngagement(state, action.engagementId, now);
     }
+
+    case "START_INTEL_TRIP":
+      return startIntelTrip(
+        state,
+        action.postingId,
+        action.crewAssigned,
+        Date.now(),
+      );
+
+    case "START_PRIVATE_SCOUT":
+      return startPrivateScout(
+        state,
+        action.crewAssigned,
+        action.hours,
+        action.tierPref,
+        Date.now(),
+      );
+
+    case "RECALL_INTEL_TRIP":
+      return recallIntelTrip(state, action.tripId, Date.now());
+
+    case "DISMISS_INTEL_REPORT":
+      return dismissIntelReport(state, action.reportId);
 
     case "START_PROJECT":
     case "COMPLETE_PROJECT":

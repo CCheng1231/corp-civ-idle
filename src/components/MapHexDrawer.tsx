@@ -1,5 +1,7 @@
 import {
+  createContext,
   forwardRef,
+  useContext,
   type Dispatch,
   useEffect,
   useRef,
@@ -44,16 +46,19 @@ import { defaultPlayerBranchName } from "../game/branchNaming";
 import { activePlayerId } from "../multiplayer/playerHq";
 import {
   formatJobDurationSec,
-  formatJobPostingExpiresLabel,
-  jobPayoutPerHour,
 } from "../game/jobBoard";
+import { formatContractBonus, formatContractPayout } from "../game/contractIntel";
 import {
-  LOCATION_TYPE_LABELS,
+  intelTripBlockReason,
+  intelTripForPosting,
+  isPostingIntelSolid,
+} from "../game/intelTrip";
+import {
   COMPLETION_BANDS,
   completionBand,
   completionBandLabel,
-  JOB_SIZE_LABELS,
   jobDefinitionForPosting,
+  jobCompletionConnectionBonus,
   jobCompletionSupplyBonus,
   postingsForCommercialLot,
   postingsForMajorHub,
@@ -66,9 +71,11 @@ import {
   POLICE_PRECINCT_CHARGES_TO_FILL,
   POLICE_STATION_LOCATION_ID,
 } from "../game/policePrecinct";
-import { formatTimerRemaining } from "../game/timers";
+import {
+  formatTimerRemaining,
+  formatTimerRemainingCompact,
+} from "../game/timers";
 import { jobWorkDurationSec } from "../game/secretaryEffects";
-import { formatTimerRemainingCompact } from "../game/timers";
 import type {
   AxialCoord,
   CommercialLotId,
@@ -90,26 +97,39 @@ import {
   type MapHexInfo,
 } from "./mapHexInfo";
 import type { MapLandmarkArtInstance } from "../game/mapLandmarkInstances";
-import { mapLandmarkArtDisplayName } from "../game/mapLandmarkArtRegistry";
 import {
   govMapDrawerCoachActive,
   govShouldMapSendOpenEngageModal,
 } from "../game/govProgram";
 
+/** Opens the dispatch window on the map. World view provides this. */
+export const MapJobDispatchContext = createContext<(postingId: string) => void>(
+  () => {},
+);
+
+export const MapIntelTripContext = createContext<(postingId: string) => void>(
+  () => {},
+);
+
+export const MapIntelRecallContext = createContext<(tripId: string) => void>(
+  () => {},
+);
+
+export const MapIntelReportContext = createContext<(postingId: string) => void>(
+  () => {},
+);
+
 function dispatchMapJobSend(
   state: GameState,
   dispatch: Dispatch<GameAction>,
   postingId: string,
+  openOnMap: (postingId: string) => void,
 ) {
   if (govShouldMapSendOpenEngageModal(state, postingId)) {
     dispatch({ type: "GOV_ON_JOB_SEND_FROM_MAP", postingId });
     return;
   }
-  dispatch({
-    type: "SET_VIEW",
-    view: "office",
-    jobFocusPostingId: postingId,
-  });
+  openOnMap(postingId);
 }
 
 interface MapHexDrawerProps {
@@ -201,24 +221,14 @@ function MapLandmarkSiteDrawerSection({
 }: {
   instance: MapLandmarkArtInstance;
 }) {
-  const multi = instance.footprint.length > 1;
+  if (instance.footprint.length <= 1) return null;
 
   return (
     <dl className="map-hex-facts">
       <div>
-        <dt>Site id</dt>
-        <dd>{instance.siteId}</dd>
+        <dt>Footprint</dt>
+        <dd>{instance.footprint.length} hexes</dd>
       </div>
-      <div>
-        <dt>Landmark</dt>
-        <dd>{mapLandmarkArtDisplayName(String(instance.artId))}</dd>
-      </div>
-      {multi ? (
-        <div>
-          <dt>Footprint</dt>
-          <dd>{instance.footprint.length} hexes</dd>
-        </div>
-      ) : null}
     </dl>
   );
 }
@@ -485,6 +495,9 @@ function HexContractsSection({
   coachSendPostingId?: string | null;
   coachContractsHighlight?: boolean;
 }) {
+  const openIntel = useContext(MapIntelTripContext);
+  const recallIntel = useContext(MapIntelRecallContext);
+  const openIntelReport = useContext(MapIntelReportContext);
   const [contractsOpen, setContractsOpen] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
   const now = Date.now();
@@ -539,63 +552,97 @@ function HexContractsSection({
                     posting.unitHoursCompleted,
                     def.unitHoursTotal,
                   );
+                  const supplyBonus = jobCompletionSupplyBonus(def);
+                  const connectionBonus = jobCompletionConnectionBonus(def);
+                  const revealed = isPostingIntelSolid(gameState, posting.id);
+                  const intelTrip = intelTripForPosting(gameState, posting.id);
+                  const intelBlocked = intelTripBlockReason(gameState, posting.id);
+                  const bonusWord =
+                    def.tier >= 2
+                      ? formatContractBonus({
+                          tier: def.tier,
+                          bonusPercent: def.bonusPercent,
+                          completionPayout: def.completionPayout,
+                          revealed,
+                        })
+                      : supplyBonus > 0
+                        ? `${formatNumber(supplyBonus)} SUP`
+                        : connectionBonus > 0
+                          ? `${formatNumber(connectionBonus)} CON`
+                          : null;
+                  const bonusKnown = (def.tier < 2 || revealed) && bonusWord != null;
                   return (
                     <li
                       key={posting.id}
                       data-map-hex-job-id={posting.id}
-                      className={`map-hex-job-row${
+                      className={`map-hex-job-row map-hex-job-tier-${def.tier}${
                         selected ? " map-hex-job-row-active" : ""
                       }${engaged ? " map-hex-job-row-engaged" : ""}`}
                     >
                       <div className="map-hex-job-info">
                         <div className="map-hex-job-line map-hex-job-line-title">
                           <span className="map-hex-job-title">
-                            {def.title}
+                            {def.title}{" "}
                             <span className="map-hex-job-expires-hr">
-                              ·{" "}
-                              {formatJobPostingExpiresLabel(
-                                posting.expiresAt,
-                                now,
-                                { titleLength: def.title.length },
-                              )}
-                            </span>
-                            {engaged ? (
-                              <span className="map-hex-job-badge">Active</span>
-                            ) : null}
-                          </span>
-                        </div>
-                        <div className="map-hex-job-line map-hex-job-line-detail">
-                          <div className="map-hex-job-detail-text">
-                            <span className="map-hex-job-tier">
-                              T{def.tier} · {JOB_SIZE_LABELS[def.size]} ·{" "}
-                              {def.locationType
-                                ? LOCATION_TYPE_LABELS[def.locationType]
-                                : "Job"}
-                            </span>
-                            <span className="map-hex-job-meta">
-                              Dur:{" "}
-                              {formatJobDurationSec(
-                                jobWorkDurationSec(gameState, def.durationSec),
-                              )}{" "}
-                              ·{" "}
-                              <CompletionBandTip
-                                postingId={posting.id}
-                                band={band}
-                              />{" "}
-                              · ${formatNumber(jobPayoutPerHour(posting))}/hr ·
-                              Exp{" "}
+                              · Expires{" "}
                               {formatTimerRemainingCompact(
                                 gameState,
                                 posting.expiresAt,
                                 now,
                               )}
+                              {posting.expiresAt <= now ? " · Expired" : ""}
                             </span>
-                            {jobCompletionSupplyBonus(def) > 0 ? (
-                              <span className="map-hex-job-supply-on-complete">
-                                {formatNumber(jobCompletionSupplyBonus(def))} SUP by
-                                completion
-                              </span>
+                            {engaged ? (
+                              <>
+                                {" "}
+                                <span className="map-hex-job-badge">Active</span>
+                              </>
                             ) : null}
+                          </span>
+                        </div>
+                        <div className="map-hex-job-line map-hex-job-line-detail">
+                          <div className="map-hex-job-detail-text">
+                            <span className="map-hex-job-stats">
+                              <span className="map-hex-job-tier-mark">
+                                T{def.tier}
+                              </span>
+                              <span>
+                                <span className="map-hex-job-stat-label map-hex-job-stat-label-dur">
+                                  Dur
+                                </span>{" "}
+                                {formatJobDurationSec(
+                                  jobWorkDurationSec(gameState, def.durationSec),
+                                )}
+                              </span>
+                              <span>
+                                <span className="map-hex-job-stat-label map-hex-job-stat-label-payout">
+                                  Pay
+                                </span>{" "}
+                                {formatContractPayout(posting, "compact", revealed)}
+                              </span>
+                              {bonusWord ? (
+                                <span>
+                                  <span className="map-hex-job-stat-label map-hex-job-stat-label-bonus">
+                                    Bonus
+                                  </span>{" "}
+                                  <span
+                                    className={
+                                      bonusKnown
+                                        ? "map-hex-job-bonus-known"
+                                        : "map-hex-job-bonus-unknown"
+                                    }
+                                  >
+                                    {bonusWord}
+                                  </span>
+                                </span>
+                              ) : null}
+                              {band !== "none" ? (
+                                <CompletionBandTip
+                                  postingId={posting.id}
+                                  band={band}
+                                />
+                              ) : null}
+                            </span>
                           </div>
                           <span
                             id={
@@ -616,6 +663,34 @@ function HexContractsSection({
                             >
                               Send
                             </button>
+                            {intelTrip?.phase === "outbound" ? (
+                              <button
+                                type="button"
+                                className="map-hex-job-send map-hex-job-intel"
+                                onClick={() => recallIntel(intelTrip.id)}
+                              >
+                                Recall
+                              </button>
+                            ) : intelTrip?.phase === "returning" ? (
+                              <span className="map-hex-job-intel-note">Returning</span>
+                            ) : revealed ? (
+                              <button
+                                type="button"
+                                className="map-hex-job-send map-hex-job-intel"
+                                onClick={() => openIntelReport(posting.id)}
+                              >
+                                Report
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="map-hex-job-send map-hex-job-intel"
+                                disabled={intelBlocked != null}
+                                onClick={() => openIntel(posting.id)}
+                              >
+                                Intel
+                              </button>
+                            )}
                           </span>
                         </div>
                       </div>
@@ -646,6 +721,7 @@ function MajorHubContractsSection({
   coachSendPostingId?: string | null;
   coachContractsHighlight?: boolean;
 }) {
+  const openOnMap = useContext(MapJobDispatchContext);
   const postings = postingsForMajorHub(state, majorHubId);
   const activePostingIds = new Set(
     state.jobEngagements
@@ -654,7 +730,7 @@ function MajorHubContractsSection({
   );
 
   function sendToSecretary(postingId: string) {
-    dispatchMapJobSend(state, dispatch, postingId);
+    dispatchMapJobSend(state, dispatch, postingId, openOnMap);
   }
 
   return (
@@ -688,6 +764,7 @@ function JobSiteContractsSection({
   coachSendPostingId?: string | null;
   coachContractsHighlight?: boolean;
 }) {
+  const openOnMap = useContext(MapJobDispatchContext);
   const postings = postingsForLocationId(state, locationId);
   const activePostingIds = new Set(
     state.jobEngagements
@@ -701,7 +778,7 @@ function JobSiteContractsSection({
   );
 
   function sendToSecretary(postingId: string) {
-    dispatchMapJobSend(state, dispatch, postingId);
+    dispatchMapJobSend(state, dispatch, postingId, openOnMap);
   }
 
   return (
@@ -735,6 +812,7 @@ function TowerContractsSection({
   coachSendPostingId?: string | null;
   coachContractsHighlight?: boolean;
 }) {
+  const openOnMap = useContext(MapJobDispatchContext);
   const postings = postingsForTower(state, towerId);
   const activePostingIds = new Set(
     state.jobEngagements
@@ -744,7 +822,7 @@ function TowerContractsSection({
 
   function sendToSecretary(postingId: string) {
     dispatch({ type: "SELECT_TOWER", towerId });
-    dispatchMapJobSend(state, dispatch, postingId);
+    dispatchMapJobSend(state, dispatch, postingId, openOnMap);
   }
 
   return (
@@ -850,6 +928,7 @@ function CommercialLotSection({
   coachSendPostingId?: string | null;
   coachContractsHighlight?: boolean;
 }) {
+  const openOnMap = useContext(MapJobDispatchContext);
   const site = commercialSiteAt(coord);
   const [branchOpen, setBranchOpen] = useState(false);
   const [openTipPad, setOpenTipPad] = useState<number | null>(null);
@@ -901,7 +980,7 @@ function CommercialLotSection({
 
   function sendToSecretary(postingId: string) {
     dispatch({ type: "SELECT_TOWER", towerId: null });
-    dispatchMapJobSend(state, dispatch, postingId);
+    dispatchMapJobSend(state, dispatch, postingId, openOnMap);
   }
 
   return (

@@ -107,6 +107,27 @@ export function ShortcutSidebar({
     null,
   );
   const navRef = useRef<HTMLElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const sidebar = sidebarRef.current;
+    if (!mobileNav || !sidebar) return;
+    const layout = sidebar.closest(".layout-mobile-nav");
+    if (!(layout instanceof HTMLElement)) return;
+
+    const apply = () => {
+      const height = sidebar.getBoundingClientRect().height;
+      if (height <= 0) return;
+      layout.style.setProperty("--mobile-bottom-nav-space", `${height}px`);
+    };
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(sidebar);
+    return () => {
+      observer.disconnect();
+      layout.style.removeProperty("--mobile-bottom-nav-space");
+    };
+  }, [mobileNav]);
 
   function navigate(view: MainView) {
     dispatch({ type: "SET_VIEW", view });
@@ -324,6 +345,7 @@ export function ShortcutSidebar({
 
   return (
     <aside
+      ref={sidebarRef}
       className={`shortcut-sidebar${collapsed && !mobileNav ? " shortcut-sidebar-collapsed" : ""}${mobileNav ? " shortcut-sidebar-mobile" : ""}`}
       aria-label="Shortcuts"
       style={

@@ -424,6 +424,21 @@ html.viewport-preview-galaxy-s24 .secretary-roster-portrait-frame.secretary-port
   flex: none;
 }
 
+.app-shell.viewport-preview-simulated-handset .secretary-view .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+.app-shell.viewport-preview-simulated-handset .secretary-roster-view .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+.app-shell.viewport-preview-simulated-handset .logbook-view .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+.app-shell.viewport-preview-simulated-handset .gov-program-view-panel .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+.app-shell.viewport-preview-simulated-handset .secretary-market-research-view .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .secretary-view .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .secretary-roster-view .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .logbook-view .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .gov-program-view-panel .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame,
+html.viewport-preview-galaxy-s24 .secretary-market-research-view .tab-portrait-fit .tab-portrait-column-spacer.secretary-portrait-frame {
+  min-height: 7.25rem !important;
+  height: 8rem !important;
+  max-height: 8.5rem !important;
+}
+
 html.viewport-preview-galaxy-s24 .tab-portrait-fit .secretary-portrait-frame, .app-shell.viewport-preview-simulated-handset .tab-portrait-fit .secretary-portrait-frame,
 html.viewport-preview-galaxy-s24 .tab-portrait-fit .tab-portrait-frame-pannable, .app-shell.viewport-preview-simulated-handset .tab-portrait-fit .tab-portrait-frame-pannable {
   width: 100%;

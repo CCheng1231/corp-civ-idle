@@ -469,6 +469,14 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   text-align: right;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.mission-crew-unit-count::-webkit-outer-spin-button,
+.mission-crew-unit-count::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .mission-crew-available {
@@ -516,6 +524,22 @@
   margin: 0;
   font-size: 0.74rem;
   line-height: 1.35;
+}
+
+.job-posting-engage-note.is-danger {
+  color: #9a2b22;
+  font-weight: 650;
+}
+
+.job-posting-engage-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.job-posting-engage-actions .btn {
+  width: auto;
 }
 
 @keyframes recruit-unit-flash {

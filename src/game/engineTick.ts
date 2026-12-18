@@ -6,6 +6,7 @@ import { buildOfflineWelcomeSummary } from "./offlineWelcome";
 import {
   processJobEngagements
 } from "./jobs";
+import { processIntelTrips } from "./intelTrip";
 import { processJobSiteSlots } from "./jobSlots";
 import { isOnlineMode } from "../multiplayer/playerHq";
 import { reconcilePolicePrecinctState } from "./policePrecinct";
@@ -226,7 +227,10 @@ function runJobSimulation(
   if (!isOnlineMode(next)) {
     next = processJobSiteSlots(next, now);
   }
-  const processed = processJobEngagements(next, now, notify);
+  const processed = processIntelTrips(
+    processJobEngagements(next, now, notify),
+    now,
+  );
   return applyVictoryCheck(applyJobPhaseMilestone(withDerivedStats(processed)));
 }
 
@@ -293,6 +297,16 @@ function shiftSimulatedClock(state: GameState, shiftMs: number): GameState {
     ...transfer,
     arrivesAt: shift(transfer.arrivesAt)
 }));
+
+  next.intelTrips = (next.intelTrips ?? []).map((trip) => ({
+    ...trip,
+    travelStartedAt: shift(trip.travelStartedAt),
+    travelArrivesAt: shift(trip.travelArrivesAt),
+  }));
+  next.intelReports = (next.intelReports ?? []).map((report) => ({
+    ...report,
+    createdAt: shift(report.createdAt),
+  }));
 
   next.jobEngagements = next.jobEngagements.map((engagement) => ({
     ...engagement,

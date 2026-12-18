@@ -73,6 +73,7 @@ import {
 import {
   hexPath,
   branchEstablishmentCoords,
+  jobSiteCoords,
   jobSiteCoordsForEngagement,
   pointAlongPolyline,
 } from "../game/mapTravel";
@@ -80,6 +81,7 @@ import {
   jobSiteCoordForPosting,
 } from "../game/mapWorld";
 import { jobDefinitionForPosting } from "../game/jobs";
+import { majorHubCoord } from "../game/worldMapMajorHubs";
 import {
   authoredPlayerHqSites,
   activePlayerId,
@@ -104,7 +106,18 @@ import {
 import { GovProgramMapFilterIntro } from "./GovProgramMapFilterIntro";
 import { GovProgramMapJobTravelCoach } from "./GovProgramMapJobTravelCoach";
 import { GovProgramMapNavCoach } from "./GovProgramMapNavCoach";
-import { MapHexDrawer } from "./MapHexDrawer";
+import {
+  MapHexDrawer,
+  MapIntelRecallContext,
+  MapIntelReportContext,
+  MapIntelTripContext,
+  MapJobDispatchContext,
+} from "./MapHexDrawer";
+import { MapIntelTripDialog } from "./MapIntelTripDialog";
+import {
+  INTEL_REPORT_FOCUS_KEY,
+  SECRETARY_WORK_TAB_KEY,
+} from "./SecretaryBriefing";
 import { MapWorldJobEngageDialog } from "./MapWorldJobEngageDialog";
 import { ProgressionCatalogInfoDialog } from "./ProgressionCatalogInfoDialog";
 import { MapJobFilterPanel } from "./MapJobFilterPanel";
@@ -112,7 +125,7 @@ import { MapWorldLandmarkFilterControl } from "./MapWorldLandmarkFilterControl";
 import {
   DEFAULT_JOB_BOARD_FILTERS,
   filterAndSortJobPostings,
-  openJobPostings,
+  openWorldPostings,
   sortJobPostingsByDistanceFromMainOffice,
   type JobBoardFilters,
 } from "../game/jobBoard";
@@ -224,7 +237,10 @@ function regionClass(coord: AxialCoord, settings?: GameSettings): string {
   return `hex-region-${regionAtCoord(coord, settings)}`;
 }
 
-function travelProgress(engagement: JobEngagement, now: number): number {
+function travelProgress(
+  engagement: { travelStartedAt: number | null; travelArrivesAt: number | null },
+  now: number,
+): number {
   const start = engagement.travelStartedAt;
   const end = engagement.travelArrivesAt;
   if (start == null || end == null || end <= start) return 1;
@@ -1400,7 +1416,7 @@ export function WorldView({ state, dispatch, session }: WorldViewProps) {
     const tier1Visible = sortJobPostingsByDistanceFromMainOffice(
       state,
       filterAndSortJobPostings(
-        openJobPostings(state),
+        openWorldPostings(state),
         { ...mapJobFilters, tier: 1 },
         "expires_soon",
       ),
@@ -1468,6 +1484,26 @@ export function WorldView({ state, dispatch, session }: WorldViewProps) {
       });
   }, [state.companyPresence, state.onlineSession]);
 
+  const [mapDispatchPostingId, setMapDispatchPostingId] = useState<
+    string | null
+  >(null);
+  const [intelPostingId, setIntelPostingId] = useState<string | null>(null);
+  const recallIntelTrip = useCallback((tripId: string) => {
+    dispatch({ type: "RECALL_INTEL_TRIP", tripId });
+  }, [dispatch]);
+  const openIntelReport = useCallback(
+    (postingId: string) => {
+      try {
+        localStorage.setItem(SECRETARY_WORK_TAB_KEY, "reports");
+        localStorage.setItem(INTEL_REPORT_FOCUS_KEY, postingId);
+      } catch {
+        /* ignore */
+      }
+      dispatch({ type: "SET_VIEW", view: "office" });
+    },
+    [dispatch],
+  );
+
   const mapJobEngagePosting = useMemo(() => {
     if (!govMapJobEngageModalActive(state)) return null;
     const id = state.govProgram?.growthJobCoachPostingId;
@@ -1479,6 +1515,21 @@ export function WorldView({ state, dispatch, session }: WorldViewProps) {
     state.govProgram?.growthJobCoachPostingId,
     state.jobPostings,
   ]);
+
+  const mapDispatchPosting = useMemo(() => {
+    if (mapJobEngagePosting || !mapDispatchPostingId) return null;
+    const posting = state.jobPostings.find((p) => p.id === mapDispatchPostingId);
+    if (!posting || posting.status !== "open") return null;
+    return posting;
+  }, [mapJobEngagePosting, mapDispatchPostingId, state.jobPostings]);
+
+  const engageDialogPosting = mapJobEngagePosting ?? mapDispatchPosting;
+  const intelDialogPosting = useMemo(() => {
+    if (!intelPostingId) return null;
+    const posting = state.jobPostings.find((row) => row.id === intelPostingId);
+    if (!posting || posting.status !== "open") return null;
+    return posting;
+  }, [intelPostingId, state.jobPostings]);
 
   return (
     <div
@@ -2003,6 +2054,56 @@ export function WorldView({ state, dispatch, session }: WorldViewProps) {
                     </g>
                   );
                 })}
+                {(state.intelTrips ?? []).map((trip) => {
+                  const posting = state.jobPostings.find(
+                    (entry) => entry.id === trip.postingId,
+                  );
+                  let target: AxialCoord | null = null;
+                  if (posting) {
+                    try {
+                      const def = jobDefinitionForPosting(posting);
+                      target = jobSiteCoordForPosting(posting, def, state.settings);
+                    } catch {
+                      target = null;
+                    }
+                  }
+                  if (!target && trip.anchorHubId) {
+                    try {
+                      target = majorHubCoord(trip.anchorHubId, state.settings);
+                    } catch {
+                      target = null;
+                    }
+                  }
+                  if (!target) return null;
+                  const leg = jobSiteCoords(state, trip.officeId, target);
+                  const origin = trip.phase === "returning" ? leg.to : leg.from;
+                  const dest = trip.phase === "returning" ? leg.from : leg.to;
+                  const pathCoords = isDev ? hexPath(origin, dest) : [origin, dest];
+                  const pixels = pathCoords.map((c) =>
+                    worldMapPresentationPixel(c, state.settings),
+                  );
+                  const pointsAttr = pixels.map((p) => `${p.x},${p.y}`).join(" ");
+                  const pos = pointAlongPolyline(pixels, travelProgress(trip, now));
+                  return (
+                    <g key={trip.id}>
+                      <polyline
+                        points={pointsAttr}
+                        className="map-travel-path map-travel-path-halo"
+                        fill="none"
+                      />
+                      <polyline
+                        points={pointsAttr}
+                        className={`map-travel-path${
+                          isDev
+                            ? " map-travel-path-hex"
+                            : " map-travel-path-straight"
+                        } map-travel-path-${trip.phase}`}
+                        fill="none"
+                      />
+                      {pos ? <RunningIcon x={pos.x} y={pos.y} /> : null}
+                    </g>
+                  );
+                })}
                 {branchEstablishmentTransits.map((transit) => {
                   const { from, to } = branchEstablishmentCoords(state, transit);
                   const phase = transit.phase ?? "outbound";
@@ -2101,18 +2202,26 @@ export function WorldView({ state, dispatch, session }: WorldViewProps) {
         </div>
         </div>
 
-        {inspectedCoord && (
-          <MapHexDrawer
-            ref={mapHexDrawerRef}
-            state={state}
-            dispatch={dispatch}
-            coord={inspectedCoord}
-            side="right"
-            onClose={closeDrawer}
-            highlightPostingId={selectedMapPostingId}
-            landmarkInstance={inspectedLandmarkInstance}
-          />
-        )}
+        <MapJobDispatchContext.Provider value={setMapDispatchPostingId}>
+          <MapIntelTripContext.Provider value={setIntelPostingId}>
+          <MapIntelRecallContext.Provider value={recallIntelTrip}>
+          <MapIntelReportContext.Provider value={openIntelReport}>
+          {inspectedCoord && (
+            <MapHexDrawer
+              ref={mapHexDrawerRef}
+              state={state}
+              dispatch={dispatch}
+              coord={inspectedCoord}
+              side="right"
+              onClose={closeDrawer}
+              highlightPostingId={selectedMapPostingId}
+              landmarkInstance={inspectedLandmarkInstance}
+            />
+          )}
+          </MapIntelReportContext.Provider>
+          </MapIntelRecallContext.Provider>
+          </MapIntelTripContext.Provider>
+        </MapJobDispatchContext.Provider>
       </div>
       {mapInfoOpen ? (
         <ProgressionCatalogInfoDialog
@@ -2120,12 +2229,26 @@ export function WorldView({ state, dispatch, session }: WorldViewProps) {
           onClose={() => setMapInfoOpen(false)}
         />
       ) : null}
-      {mapJobEngagePosting ? (
+      {engageDialogPosting ? (
         <MapWorldJobEngageDialog
           state={state}
           dispatch={dispatch}
-          posting={mapJobEngagePosting}
-          onClose={() => dispatch({ type: "GOV_CANCEL_MAP_JOB_ENGAGE" })}
+          posting={engageDialogPosting}
+          onClose={() => {
+            if (mapJobEngagePosting) {
+              dispatch({ type: "GOV_CANCEL_MAP_JOB_ENGAGE" });
+            }
+            setMapDispatchPostingId(null);
+          }}
+          onEngaged={() => setMapDispatchPostingId(null)}
+        />
+      ) : null}
+      {intelDialogPosting ? (
+        <MapIntelTripDialog
+          state={state}
+          dispatch={dispatch}
+          posting={intelDialogPosting}
+          onClose={() => setIntelPostingId(null)}
         />
       ) : null}
     </div>

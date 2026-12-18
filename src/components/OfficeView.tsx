@@ -1,5 +1,7 @@
 import { useEffect, useState, type Dispatch } from "react";
 import { formatNumber } from "../game/constants";
+import { formatTimerRemaining } from "../game/timers";
+import { REGION_LABELS } from "../game/mapWorld";
 import {
   branchEstablishmentPhase,
   branchEstablishmentStatusLabel,
@@ -8,15 +10,18 @@ import { activePlayerId } from "../multiplayer/playerHq";
 import {
   engagementStatusLabel,
   jobDefinitionForEngagement,
+  jobDefinitionForPosting,
 } from "../game/jobs";
 import {
   secretaryJobSummary,
 } from "../game/secretaryBriefing";
 import { secretaryById } from "../game/secretaryData";
-import { totalAssigned } from "../game/unitEffects";
+import { formatAssignmentSummary, totalAssigned } from "../game/unitEffects";
 import type { GameAction, GameState } from "../game/types";
+import { PrivateScoutPanel } from "./PrivateScoutPanel";
 import {
   SecretaryBriefing,
+  SecretaryDeskTabs,
   initialSecretaryWorkTab,
   type SecretaryWorkTab,
 } from "./SecretaryBriefing";
@@ -39,14 +44,9 @@ export function OfficeView({ state, dispatch }: OfficeViewProps) {
   const { active, cap } = secretaryJobSummary(state);
   const now = Date.now();
   const [workTab, setWorkTab] = useState<SecretaryWorkTab>(initialSecretaryWorkTab);
+  // Job board tab is hidden for now. A focused posting used to open that tab.
   const displayWorkTab: SecretaryWorkTab =
-    state.jobFocusPostingId != null ? "board" : workTab;
-
-  useEffect(() => {
-    if (state.jobFocusPostingId) {
-      setWorkTab("board");
-    }
-  }, [state.jobFocusPostingId]);
+    workTab === "board" ? "reports" : workTab;
 
   useEffect(() => {
     const coach = state.govProgram?.growthReportCoach;
@@ -65,8 +65,11 @@ export function OfficeView({ state, dispatch }: OfficeViewProps) {
   const branchTransits = state.branchEstablishmentTransits.filter(
     (t) => t.ownerPlayerId === ownerId,
   );
+  const intelTrips = state.intelTrips ?? [];
   const showTeamList =
-    state.jobEngagements.length > 0 || branchTransits.length > 0;
+    state.jobEngagements.length > 0 ||
+    branchTransits.length > 0 ||
+    intelTrips.length > 0;
 
   const secretaryTeamsPanel = (
     <section
@@ -119,6 +122,65 @@ export function OfficeView({ state, dispatch }: OfficeViewProps) {
                   </li>
                 );
               })}
+              {intelTrips.map((trip) => {
+                const posting = state.jobPostings.find(
+                  (row) => row.id === trip.postingId,
+                );
+                let title = trip.kind === "private" ? "Private scout" : "Intel";
+                try {
+                  if (trip.kind === "private") {
+                    title = trip.region
+                      ? `Private scout · ${REGION_LABELS[trip.region]}`
+                      : "Private scout";
+                  } else if (posting) {
+                    title = jobDefinitionForPosting(posting).title;
+                  }
+                } catch {
+                  title = trip.kind === "private" ? "Private scout" : "Intel";
+                }
+                const units = totalAssigned(trip.crewAssigned);
+                const clock = formatTimerRemaining(
+                  state,
+                  trip.travelArrivesAt,
+                  now,
+                );
+                const status =
+                  trip.phase === "returning"
+                    ? `Returning · ${clock}`
+                    : `En route · ${clock}`;
+                const tip = `Intel · ${title} · ${units} unit${units === 1 ? "" : "s"} · ${status}`;
+                return (
+                  <li
+                    key={trip.id}
+                    className="build-queue-row-with-cancel secretary-team-row"
+                    data-tip={tip}
+                    aria-label={tip}
+                  >
+                    <TeamStatusIcon phase={trip.phase} />
+                    <div className="secretary-team-row-body">
+                      <span className="queue-name">Intel · {title}</span>
+                      <span className="secretary-team-crew">
+                        {formatAssignmentSummary(trip.crewAssigned)}
+                      </span>
+                      <span className="queue-status">{status}</span>
+                    </div>
+                    {trip.phase === "outbound" ? (
+                      <button
+                        type="button"
+                        className="map-hex-job-send queue-cancel-btn"
+                        onClick={() =>
+                          dispatch({
+                            type: "RECALL_INTEL_TRIP",
+                            tripId: trip.id,
+                          })
+                        }
+                      >
+                        Recall
+                      </button>
+                    ) : null}
+                  </li>
+                );
+              })}
               {state.jobEngagements.map((engagement) => {
                 const def = jobDefinitionForEngagement(state, engagement);
                 const units = totalAssigned(engagement.crewAssigned);
@@ -141,6 +203,9 @@ export function OfficeView({ state, dispatch }: OfficeViewProps) {
                     <TeamStatusIcon phase={engagement.phase} />
                     <div className="secretary-team-row-body">
                       <span className="queue-name">{def.title}</span>
+                      <span className="secretary-team-crew">
+                        {formatAssignmentSummary(engagement.crewAssigned)}
+                      </span>
                       <span className="queue-status">{status}</span>
                     </div>
                     {engagement.phase === "outbound" ||
@@ -209,13 +274,35 @@ export function OfficeView({ state, dispatch }: OfficeViewProps) {
         </TabPortraitLayout>
         <div className="hub-synced-tab-portrait-reveal" aria-hidden />
         <div className="tab-below-portrait">
-          {secretaryTeamsPanel}
-          <SecretaryBriefing
-            state={state}
+          <SecretaryDeskTabs
+            active={
+              displayWorkTab === "teams"
+                ? "teams"
+                : displayWorkTab === "scout"
+                  ? "scout"
+                  : "reports"
+            }
             dispatch={dispatch}
-            workTab={displayWorkTab}
-            onWorkTabChange={setWorkTab}
+            onSelect={setWorkTab}
+            intelTabId={
+              state.govProgram?.growthStepId === "growth_report" &&
+              (state.govProgram.growthReportCoach === "reports_tab" ||
+                state.govProgram.growthReportCoach === "dismiss_report")
+                ? "gov-coach-anchor-job-reports-tab"
+                : "secretary-tab-reports"
+            }
           />
+          {displayWorkTab === "teams" ? (
+            secretaryTeamsPanel
+          ) : displayWorkTab === "scout" ? (
+            <PrivateScoutPanel state={state} dispatch={dispatch} />
+          ) : (
+            <SecretaryBriefing
+              state={state}
+              dispatch={dispatch}
+              workTab={displayWorkTab === "board" ? "reports" : displayWorkTab}
+            />
+          )}
         </div>
       </HubSyncedTabScrollBody>
     </div>

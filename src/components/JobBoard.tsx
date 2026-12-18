@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -16,15 +17,15 @@ import {
   filterAndSortJobPostings,
   formatJobDurationSec,
   jobBoardFilterOptions,
-  jobPayoutPerHour,
   JOB_BOARD_SORT_LABELS,
   openJobPostings,
   type JobBoardFilters,
   type JobBoardSort,
 } from "../game/jobBoard";
+import { formatContractPayout } from "../game/contractIntel";
+import { isPostingIntelSolid } from "../game/intelTrip";
 import {
   LOCATION_TYPE_LABELS,
-  JOB_SIZE_LABELS,
   jobDefinitionForPosting,
 } from "../game/jobs";
 import { pruneAssignmentForJob } from "../game/jobUnitTier";
@@ -159,9 +160,13 @@ export function JobBoard({
 
   const options = jobBoardFilterOptions();
   const allOpen = useMemo(() => openJobPostings(state), [state.jobPostings]);
+  const intelRevealed = useCallback(
+    (postingId: string) => isPostingIntelSolid(state, postingId),
+    [state],
+  );
   const visible = useMemo(
-    () => filterAndSortJobPostings(allOpen, filters, sort, now),
-    [allOpen, filters, sort, now],
+    () => filterAndSortJobPostings(allOpen, filters, sort, now, intelRevealed),
+    [allOpen, filters, sort, now, intelRevealed],
   );
   const activeFilterCount = countActiveJobBoardFilters(filters);
   const activeFilterSummaries = useMemo(
@@ -271,7 +276,7 @@ export function JobBoard({
       }
       if (
         selectedPostingId &&
-        !filterAndSortJobPostings(allOpen, next, sort, now).some(
+        !filterAndSortJobPostings(allOpen, next, sort, now, intelRevealed).some(
           (p) => p.id === selectedPostingId,
         )
       ) {
@@ -548,23 +553,6 @@ export function JobBoard({
           </select>
         </label>
 
-        <label className="job-board-filter">
-          <span>Size band</span>
-          <select
-            value={filters.size}
-            onChange={(e) =>
-              updateFilter("size", e.target.value as JobBoardFilters["size"])
-            }
-          >
-            <option value="all">All sizes</option>
-            {options.sizes.map((size) => (
-              <option key={size} value={size}>
-                {JOB_SIZE_LABELS[size]}
-              </option>
-            ))}
-          </select>
-        </label>
-
         <div className="job-board-map-support">
           <h4>World map</h4>
           <p className="muted">
@@ -656,14 +644,17 @@ export function JobBoard({
                               ? LOCATION_TYPE_LABELS[def.locationType]
                               : "Job"}{" "}
                             ·{" "}
-                            {JOB_SIZE_LABELS[def.size]} ·{" "}
                             {formatJobDurationSec(
                               jobWorkDurationSec(state, def.durationSec),
                             )}
                           </span>
                           <span className="job-board-row-meta-mobile">
-                            {siteLabel} · T{def.tier} · $
-                            {jobPayoutPerHour(posting).toFixed(0)}/hr
+                            {siteLabel} · T{def.tier} ·{" "}
+                            {formatContractPayout(
+                              posting,
+                              "compact",
+                              intelRevealed(posting.id),
+                            )}
                           </span>
                         </span>
                       </button>
@@ -676,7 +667,11 @@ export function JobBoard({
                     </td>
                     <td className="job-board-col-tier">T{def.tier}</td>
                     <td className="job-board-col-payout">
-                      ${jobPayoutPerHour(posting).toFixed(1)}/hr
+                      {formatContractPayout(
+                        posting,
+                        "compact",
+                        intelRevealed(posting.id),
+                      )}
                     </td>
                     <td className="job-board-col-expires">
                       {formatTimerRemainingCompact(

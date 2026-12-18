@@ -1845,7 +1845,7 @@ export function govJobOfficeCoachSpotlightCue(
     return {
       anchorId: "gov-coach-anchor-map-job-engage-facts",
       message:
-        "Tier is the minimum crew grade. Size is job weight. Shift is on-site hours — travel time is separate.",
+        "Tier is the minimum crew grade. Shift is on-site hours — travel time is separate. Payout is cash per unit-hour.",
       dismissible: true,
       dismissLabel: "Next",
     };

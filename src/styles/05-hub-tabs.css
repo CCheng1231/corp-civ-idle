@@ -519,6 +519,14 @@
   pointer-events: none;
 }
 
+.secretary-view.hub-synced-tab-view .hub-synced-tab-portrait-reveal,
+.secretary-roster-view.hub-synced-tab-view .hub-synced-tab-portrait-reveal,
+.logbook-view.hub-synced-tab-view .hub-synced-tab-portrait-reveal,
+.gov-program-view-panel.hub-synced-tab-view .hub-synced-tab-portrait-reveal,
+.secretary-market-research-view.hub-synced-tab-view .hub-synced-tab-portrait-reveal {
+  min-height: 0.35rem;
+}
+
 .secretary-roster-view.hub-synced-tab-view .tab-below-portrait {
   gap: 0.28rem;
 }
@@ -571,13 +579,15 @@
 }
 
 .secretary-view.hub-synced-tab-view.secretary-view--work-reports,
+.secretary-view.hub-synced-tab-view.secretary-view--work-scout,
 .secretary-view.hub-synced-tab-view.secretary-view--work-board {
   flex: 1 1 auto;
   min-height: 0;
   align-self: stretch;
 }
 
-.secretary-view.hub-synced-tab-view.secretary-view--work-reports .location-view-body {
+.secretary-view.hub-synced-tab-view.secretary-view--work-reports .location-view-body,
+.secretary-view.hub-synced-tab-view.secretary-view--work-scout .location-view-body {
   flex: 0 1 auto;
   align-self: stretch;
   width: 100%;
@@ -687,7 +697,8 @@
   flex-wrap: nowrap;
 }
 
-.secretary-view.hub-synced-tab-view .secretary-job-work-tabs {
+.secretary-view.hub-synced-tab-view .secretary-job-work-tabs,
+.logbook-view.hub-synced-tab-view .secretary-desk-tabs {
   display: flex;
   flex: 0 0 auto;
   gap: 0.2rem;
@@ -695,11 +706,23 @@
   margin: 0;
 }
 
+.secretary-desk-tabs {
+  padding: 0.12rem 0.38rem 0;
+  margin-bottom: 0.45rem;
+}
+
 .secretary-view.hub-synced-tab-view .secretary-job-work-tabs.logbook-filters {
   margin-bottom: 0;
 }
 
-.secretary-view.hub-synced-tab-view .secretary-job-work-tabs .tab {
+.secretary-view.hub-synced-tab-view .secretary-desk-tabs,
+.logbook-view.hub-synced-tab-view .secretary-desk-tabs {
+  margin-bottom: 0.45rem;
+}
+
+.secretary-view.hub-synced-tab-view .secretary-job-work-tabs .tab,
+.logbook-view.hub-synced-tab-view .secretary-desk-tabs .tab,
+.secretary-view.hub-synced-tab-view .secretary-job-reports-clear-link.tab {
   padding: 0.1rem 0.32rem;
   line-height: 1.1;
   min-height: 0;
@@ -741,8 +764,313 @@
   flex-direction: column;
   gap: 0.08rem;
   padding: 0;
-  margin: 0;
+  margin: 0.35rem 0 0;
   min-width: 0;
+}
+
+.secretary-intel-report-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.28rem;
+}
+
+.private-scout-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+  margin: 0.2rem 0.38rem 0.6rem;
+  min-width: 0;
+}
+
+.private-scout-active {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.private-scout-active .secretary-job-report-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.12rem;
+  width: 100%;
+}
+
+.private-scout-group {
+  padding: 0.38rem 0.42rem 0.42rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.35rem;
+  background: rgba(6, 10, 16, 0.78);
+}
+
+.private-scout-subgroup {
+  margin-top: 0.55rem;
+}
+
+.private-scout-group-label {
+  margin: 0;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(226, 234, 244, 0.9);
+}
+
+.private-scout-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.private-scout-label-note {
+  margin: 0;
+  font-size: 0.62rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: rgba(244, 247, 252, 0.94);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.private-scout-page .private-scout-choice {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.28rem;
+  margin: 0.22rem 0 0;
+}
+
+.private-scout-page .private-scout-chip {
+  width: 100%;
+  min-height: 1.35rem;
+  padding: 0.12rem 0.16rem;
+  border-radius: 0.32rem;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(232, 238, 245, 0.92);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.private-scout-page .private-scout-chip.is-selected {
+  border-color: transparent;
+  background: rgba(232, 238, 245, 0.94);
+  color: #142033;
+}
+
+.private-scout-blurb {
+  margin: 0.28rem 0 0;
+  max-width: 36rem;
+  font-size: 0.66rem;
+  line-height: 1.35;
+  color: rgba(244, 247, 252, 0.94);
+}
+
+.private-scout-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.4rem;
+  align-items: stretch;
+}
+
+.private-scout-results .private-scout-group {
+  min-width: 0;
+}
+
+.private-scout-outcome {
+  margin: 0.22rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f7f9fc;
+}
+
+.private-scout-reads {
+  list-style: none;
+  margin: 0.22rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.private-scout-read {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.private-scout-band--thin {
+  color: #b7c3d1;
+}
+
+.private-scout-band--workable {
+  color: #e2b15a;
+}
+
+.private-scout-band--solid {
+  color: #7dcea0;
+}
+
+.private-scout-out {
+  list-style: none;
+  margin: 0.22rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.private-scout-out-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.private-scout-out-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.06rem;
+}
+
+.private-scout-out-title {
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: rgba(232, 238, 245, 0.94);
+}
+
+.private-scout-out-crew,
+.private-scout-out-status {
+  font-size: 0.62rem;
+  color: rgba(236, 242, 248, 0.9);
+}
+
+.private-scout-page .map-world-job-engage-body.private-scout-crew {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.private-scout-page .map-world-job-engage-body.private-scout-crew .job-posting-card--map-engage {
+  margin: 0;
+  background: rgba(6, 10, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.35rem;
+  padding: 0.38rem 0.42rem 0.36rem;
+  box-shadow: none;
+  color: rgba(232, 238, 245, 0.92);
+}
+
+.private-scout-page
+  .map-world-job-engage-body
+  .job-posting-card--map-engage
+  .mission-crew-picker.mission-crew-picker--compact {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.private-scout-page
+  .map-world-job-engage-body
+  .job-posting-card--map-engage
+  .mission-crew-unit-link--truncate {
+  color: rgba(186, 214, 255, 0.96);
+}
+
+.private-scout-page .map-world-job-engage-body .job-posting-card--map-engage .mission-crew-step-btn,
+.private-scout-page .map-world-job-engage-body .job-posting-card--map-engage .mission-crew-max-btn {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(232, 238, 245, 0.92);
+}
+
+.private-scout-page .map-world-job-engage-body .job-posting-card--map-engage .mission-crew-unit-count {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(8, 12, 18, 0.55);
+  color: rgba(232, 238, 245, 0.94);
+}
+
+.private-scout-page
+  .map-world-job-engage-body
+  .job-posting-card--map-engage
+  .mission-crew-available {
+  color: rgba(200, 212, 228, 0.72);
+}
+
+.private-scout-send-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.private-scout-slots {
+  font-size: 0.62rem;
+  font-weight: 650;
+  color: rgba(200, 212, 228, 0.78);
+}
+
+.private-scout-finds {
+  list-style: none;
+  margin: 0 0 0.28rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.private-scout-find {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.private-scout-find-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.02rem;
+}
+
+.private-scout-find-title {
+  font-size: 0.62rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: rgba(232, 238, 245, 0.94);
+}
+
+.private-scout-find-pay {
+  font-size: 0.52rem;
+  line-height: 1.2;
+  color: rgba(232, 238, 245, 0.72);
+}
+
+.secretary-job-reports-clear-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.6rem;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
 }
 
 .secretary-view.hub-synced-tab-view .secretary-job-reports-list {
@@ -768,9 +1096,9 @@
   gap: 0.18rem;
   padding: 0.12rem 0.3rem;
   margin: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(232, 238, 245, 0.28);
   border-radius: 0.35rem;
-  background: rgba(8, 12, 18, 0.32);
+  background: rgba(8, 12, 18, 0.88);
 }
 
 .secretary-view.hub-synced-tab-view .secretary-job-report-row {
@@ -801,7 +1129,8 @@
 }
 
 .secretary-view.hub-synced-tab-view .secretary-job-report-expanded {
-  padding: 0.12rem 0.18rem 0.22rem;
+  position: relative;
+  padding: 0.12rem 2.6rem 0.22rem 0.18rem;
   margin: 0 0 0.08rem;
   border-radius: 0.28rem;
   background: rgba(0, 0, 0, 0.28);
@@ -821,6 +1150,37 @@
   margin-bottom: 0;
 }
 
+.secretary-view.hub-synced-tab-view .secretary-intel-deploy-block {
+  position: absolute;
+  top: 0.14rem;
+  right: 0.18rem;
+  margin: 0;
+}
+
+.secretary-view.hub-synced-tab-view .secretary-intel-deploy {
+  width: auto;
+  margin: 0;
+  min-height: 0;
+  padding: 0.1rem 0.42rem;
+  font-size: 0.62rem;
+  font-weight: 650;
+  line-height: 1.15;
+  border-radius: 0.22rem;
+}
+
+.secretary-view.hub-synced-tab-view .secretary-intel-report-send {
+  position: absolute;
+  top: 0.18rem;
+  right: 0.18rem;
+  width: auto;
+  margin: 0;
+  min-height: 0;
+  padding: 0.08rem 0.42rem;
+  font-size: 0.58rem;
+  line-height: 1.15;
+  border-radius: 0.28rem;
+}
+
 .secretary-view.hub-synced-tab-view .secretary-job-report--expanded {
   padding-bottom: 0.18rem;
 }
@@ -837,6 +1197,48 @@
   align-items: flex-start;
   gap: 0.12rem;
   min-width: 0;
+}
+
+.secretary-view.hub-synced-tab-view .secretary-job-report--private {
+  border-color: rgba(232, 186, 92, 0.55);
+  background: rgba(48, 36, 12, 0.72);
+}
+
+.secretary-view.hub-synced-tab-view .secretary-job-report--private .secretary-job-report-line1 {
+  color: #ffe3a3;
+  font-weight: 700;
+}
+
+.secretary-view.hub-synced-tab-view .secretary-job-report--private .secretary-job-report-line2,
+.secretary-view.hub-synced-tab-view .secretary-job-report--private .secretary-job-report-line2.muted {
+  color: rgba(255, 236, 204, 0.94);
+}
+
+.secretary-job-report-topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.secretary-job-report-topline .secretary-job-report-line1 {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.secretary-job-report-time {
+  flex: 0 0 auto;
+  font-size: 0.62rem;
+  line-height: 1.35;
+  color: rgba(232, 238, 245, 0.78);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.secretary-view.hub-synced-tab-view .secretary-job-report--private .secretary-job-report-time {
+  color: rgba(255, 236, 204, 0.92);
 }
 
 .secretary-view.hub-synced-tab-view .secretary-job-report-line1,

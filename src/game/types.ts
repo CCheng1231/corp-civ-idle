@@ -443,6 +443,12 @@ export interface JobPosting {
   durationSec?: number;
   expirationSec?: number;
   cashPerUnitHour?: number;
+  /**
+   * T2+ player-visible payout band, rolled once. The true `cashPerUnitHour`
+   * stays inside [min, max]. Absent on older saves until load backfill.
+   */
+  payoutRangeMin?: number;
+  payoutRangeMax?: number;
   unitHoursTotal?: number;
   bonusPercent?: number;
   minUnitTier?: number;
@@ -455,6 +461,10 @@ export interface JobPosting {
   unitHoursCompleted: number;
   status: JobPostingStatus;
   contributors: JobContributor[];
+  /** Private finds stay off the shared map. */
+  board?: "world" | "private";
+  /** Region the private scout was sent from. */
+  region?: MapRegion;
 }
 
 export type JobEngagementPhase = "outbound" | "working" | "returning";
@@ -488,6 +498,49 @@ export interface JobEngagement {
   shiftPayoutGained?: ResourceCost;
   /** Online: unit-hours not yet flushed to shared Firestore posting. */
   pendingSyncUnitHours?: number;
+}
+
+/** Public intel scout still on the road. Private save only. */
+export interface IntelTrip {
+  id: string;
+  postingId: string;
+  officeId: OfficeLocationId;
+  crewAssigned: UnitAssignment;
+  /** INT this crew is carrying. Counted when they arrive, not when they leave. */
+  intelSent: number;
+  phase: "outbound" | "returning";
+  travelStartedAt: number;
+  travelArrivesAt: number;
+  kind?: "public" | "private";
+  hours?: 4 | 8 | 12;
+  tierPref?: "any" | "up" | "same" | "down";
+  region?: MapRegion;
+  anchorHubId?: MajorHubId;
+}
+
+/** One finished public intel gather. Private save only. */
+export interface IntelReport {
+  id: string;
+  postingId: string;
+  title: string;
+  createdAt: number;
+  band: "Thin" | "Workable" | "Solid";
+  lines: string[];
+  kind?: "public" | "private";
+  findPostingIds?: string[];
+}
+
+/** Running intel on one posting for this player. */
+export interface DeferredPoolPayout {
+  postingId: string;
+  cash: number;
+}
+
+export interface PostingIntelProgress {
+  postingId: string;
+  intelSent: number;
+  band: "Thin" | "Workable" | "Solid";
+  solid: boolean;
 }
 
 export interface StructureBuildJob {
@@ -545,6 +598,18 @@ export interface GameState {
   jobPostings: JobPosting[];
   jobSiteSlots?: JobSiteSlotState[];
   jobEngagements: JobEngagement[];
+  /** Public intel scouts on the road. Not shared with other players. */
+  intelTrips: IntelTrip[];
+  /** Finished public intel reports, newest first. */
+  intelReports: IntelReport[];
+  /** Per-posting intel this player has gathered. */
+  postingIntel: PostingIntelProgress[];
+  /**
+   * Cash earned on a public contract the crew left before the pool finished.
+   * Paid when that pool completes. Dropped if the contract expires first.
+   */
+  deferredPoolPayouts: DeferredPoolPayout[];
+  dismissedIntelReportIds: string[];
   completedProjects: number;
   phase: 1 | 2 | 3;
   view: MainView;
@@ -1069,6 +1134,19 @@ export type GameAction =
   | { type: "SECRETARY_RECRUIT_ANIMATION_DONE" }
   | { type: "SECRETARY_RECRUIT_RESUME" }
   | { type: "CANCEL_JOB_ENGAGEMENT"; engagementId: string }
+  | {
+      type: "START_INTEL_TRIP";
+      postingId: string;
+      crewAssigned: UnitAssignment;
+    }
+  | {
+      type: "START_PRIVATE_SCOUT";
+      crewAssigned: UnitAssignment;
+      hours: 4 | 8 | 12;
+      tierPref: "any" | "up" | "same" | "down";
+    }
+  | { type: "RECALL_INTEL_TRIP"; tripId: string }
+  | { type: "DISMISS_INTEL_REPORT"; reportId: string }
   | {
       type: "START_PROJECT";
       projectId: ProjectId;

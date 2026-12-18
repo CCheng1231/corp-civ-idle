@@ -15,7 +15,8 @@
   min-height: 0;
   overflow: hidden;
   padding: 0;
-  padding-bottom: var(--mobile-bottom-nav-space, 0px);
+  /* Map art runs under the nav. Controls use --mobile-bottom-nav-space, measured from the nav. */
+  padding-bottom: 0;
 }
 
 .layout-mobile-nav .world-view .world-header,
@@ -127,7 +128,7 @@
 }
 
 .logbook-notes-section {
-  margin: 0;
+  margin: 0.7rem 0.38rem 0;
   min-width: 0;
 }
 
@@ -399,9 +400,23 @@
   flex-shrink: 0;
 }
 
+.logbook-view.hub-synced-tab-view .hub-synced-tab-scroll-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
 .logbook-view.hub-synced-tab-view .logbook-activity-panel {
   flex: 0 1 auto;
   min-height: 0;
+  gap: 0.28rem;
+}
+
+.logbook-view.hub-synced-tab-view .logbook-activity-toolbar {
+  box-sizing: border-box;
+  width: calc(100% - 0.76rem);
+  margin-left: 0.38rem;
+  margin-right: 0.38rem;
 }
 
 .logbook-view.hub-synced-tab-view .logbook-activity-panel .logbook-sheet-wrap-hub {
@@ -414,6 +429,12 @@
   overscroll-behavior-y: auto;
   touch-action: pan-x pinch-zoom;
   cursor: grab;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-sizing: border-box;
+  width: calc(100% - 0.76rem);
+  margin: 0 0.38rem;
 }
 
 .logbook-view.hub-synced-tab-view .logbook-activity-panel .logbook-sheet-wrap-hub:active,
@@ -512,9 +533,108 @@
   padding: 0;
 }
 
+.logbook-view.hub-synced-tab-view .logbook-entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
 .logbook-entry-card {
   padding: 0.42rem 0.55rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.logbook-view.hub-synced-tab-view .logbook-entry-card {
+  margin: 0;
+  padding: 0.12rem 0.3rem;
+  border: 1px solid rgba(232, 238, 245, 0.28);
+  border-radius: 0.35rem;
+  background: rgba(8, 12, 18, 0.88);
+}
+
+.logbook-entry-toggle {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.logbook-entry-toggle:disabled {
+  cursor: default;
+}
+
+.logbook-entry-slide {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 180ms ease;
+}
+
+.logbook-entry-card.is-open .logbook-entry-slide {
+  grid-template-rows: 1fr;
+}
+
+.logbook-entry-slide-inner {
+  overflow: hidden;
+}
+
+.logbook-entry-detail-label {
+  margin: 0.16rem 0 0;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: rgba(255, 236, 204, 0.72);
+}
+
+.logbook-entry-detail {
+  margin: 0.06rem 0 0;
+  font-size: 0.66rem;
+  line-height: 1.35;
+  color: rgba(255, 236, 204, 0.94);
+}
+
+.logbook-view.hub-synced-tab-view .logbook-entry-card .logbook-entry-title {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.logbook-view.hub-synced-tab-view .logbook-entry-card--private {
+  border-color: rgba(232, 186, 92, 0.55);
+  background: rgba(48, 36, 12, 0.72);
+}
+
+.logbook-view.hub-synced-tab-view .logbook-entry-card--private .logbook-entry-title {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #ffe3a3;
+}
+
+.logbook-view.hub-synced-tab-view .logbook-entry-card--private .logbook-entry-facts {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.logbook-view.hub-synced-tab-view .logbook-entry-card--private .logbook-entry-facts,
+.logbook-view.hub-synced-tab-view .logbook-entry-card--private .logbook-entry-time {
+  color: rgba(255, 236, 204, 0.92);
+}
+
+.logbook-view.hub-synced-tab-view .logbook-back-intel {
+  min-height: 0;
+  padding: 0.1rem 0.32rem;
+  font-size: 0.6rem;
+  line-height: 1.1;
 }
 
 .logbook-entry-headline {
@@ -525,6 +645,49 @@
   color: var(--text);
 }
 
+.logbook-entry-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.logbook-entry-kicker {
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.logbook-entry-title {
+  margin: 0.08rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.logbook-entry-title-inline {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.logbook-entry-facts {
+  margin: 0.16rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.logbook-entry-cash {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .logbook-entry-meta {
   display: flex;
   flex-wrap: wrap;
@@ -533,8 +696,9 @@
 }
 
 .logbook-entry-time {
-  margin-right: 0.08rem;
-  font-size: 0.58rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 0.62rem;
   line-height: 1.2;
   color: var(--muted);
   font-variant-numeric: tabular-nums;

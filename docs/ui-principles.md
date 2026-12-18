@@ -16,7 +16,7 @@ When picking up UI work, read in this order (narrow scope; avoid full-repo scans
    - **Structure** → `OperationsView.tsx`, `OfficeStructurePanel.tsx`, `OfficeSiteSummary.tsx`
    - **Recruit** → `RecruitmentView.tsx`
    - **Research** → `ResearchView.tsx`
-   - **Secretary** → `OfficeView.tsx`, `SecretaryBriefing.tsx`, `JobBoard.tsx`, `JobPostingCard.tsx`, `MissionCrewPicker.tsx`, `TeamStatusIcon.tsx` (embedded job board)
+   - **Secretary** → `OfficeView.tsx`, `SecretaryBriefing.tsx`, `PrivateScoutPanel.tsx`, `LogbookView.tsx`, `JobBoard.tsx`, `JobPostingCard.tsx`, `MissionCrewPicker.tsx`, `TeamStatusIcon.tsx`. Desk bar: Intel report, Log, Private scout, Teams — shared list cards and filter toolbar (`11-secretary-job.css`). Contracts/intel slices A–E: [`contracts-intel-rfp-spec.md`](contracts-intel-rfp-spec.md), [`contracts-implementation-phases.md`](contracts-implementation-phases.md).
    - Map hex drawer (commercial lots / branches) → `MapHexDrawer.tsx`, `mapHexInfo.ts`, `branchCommercial.ts`
 7. **Category open state** — `src/game/officeCategoryOpen.ts` (Structure, Recruit, Research section collapse persists per office).
 8. **Categories & copy** — `src/game/constants.ts` (`RESEARCH_CATEGORY_*`, `STRUCTURE_CATEGORY_*`, `researchDisplayDescription`, `structurePlayerDescription`).

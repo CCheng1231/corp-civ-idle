@@ -1,5 +1,5 @@
 import { totalAssigned, unitDefinition } from "./unitEffects";
-import { requiredMinUnitTierForJob } from "./jobUnitTier";
+import { requiredMinUnitTierForJob, unitAllowedOnWorkCrew } from "./jobUnitTier";
 import { activePlayerId } from "../multiplayer/playerHq";
 import {
   JOB_ENGAGE_CAPPED_SHIFT_HINT,
@@ -8,6 +8,7 @@ import {
   jobDefinitionById as definitionByIdFromPostings,
 } from "./jobDefinitions";
 export { jobDefinitionForEngagement };
+import { postingWithPayoutRange } from "./contractIntel";
 import { seedProceduralJobWorld } from "./jobSlots";
 import type { JobLocationType } from "./jobSites";
 import type {
@@ -56,7 +57,7 @@ export function postingsForMajorHub(
   majorHubId: MajorHubId,
 ): JobPosting[] {
   return state.jobPostings.filter((p) => {
-    if (p.status !== "open") return false;
+    if (p.status !== "open" || p.board === "private") return false;
     if (p.majorHubId === majorHubId) return true;
     try {
       const def = jobDefinitionForPosting(p);
@@ -72,7 +73,7 @@ export function postingsForTower(
   towerId: TowerId,
 ): JobPosting[] {
   return state.jobPostings.filter((p) => {
-    if (p.status !== "open") return false;
+    if (p.status !== "open" || p.board === "private") return false;
     if (p.towerId === towerId) return true;
     try {
       const def = jobDefinitionForPosting(p);
@@ -88,7 +89,7 @@ export function postingsForCommercialLot(
   commercialLotId: CommercialLotId,
 ): JobPosting[] {
   return state.jobPostings.filter((p) => {
-    if (p.status !== "open") return false;
+    if (p.status !== "open" || p.board === "private") return false;
     if (p.commercialLotId === commercialLotId) return true;
     try {
       const def = jobDefinitionForPosting(p);
@@ -104,7 +105,10 @@ export function postingsForLocationId(
   locationId: string,
 ): JobPosting[] {
   return state.jobPostings.filter(
-    (p) => p.status === "open" && p.locationId === locationId,
+    (p) =>
+      p.status === "open" &&
+      p.board !== "private" &&
+      p.locationId === locationId,
   );
 }
 
@@ -132,7 +136,9 @@ export function activeBranchEstablishmentTransitCount(
 
 export function activeEngagementCount(state: GameState): number {
   return (
-    state.jobEngagements.length + activeBranchEstablishmentTransitCount(state)
+    state.jobEngagements.length +
+    (state.intelTrips?.length ?? 0) +
+    activeBranchEstablishmentTransitCount(state)
   );
 }
 
@@ -232,7 +238,7 @@ export function assignmentMeetsJobRequirements(
     if (count <= 0) continue;
     const unitId = key as UnitId;
     const unit = unitDefinition(unitId);
-    if (unit.tier < minUnitTier) return false;
+    if (!unitAllowedOnWorkCrew(unit, minUnitTier)) return false;
   }
   return true;
 }
@@ -241,7 +247,13 @@ export function mergeMissingJobPostings(
   existing: JobPosting[],
   _now: number,
 ): JobPosting[] {
-  return existing;
+  let changed = false;
+  const next = existing.map((posting) => {
+    const filled = postingWithPayoutRange(posting);
+    if (filled !== posting) changed = true;
+    return filled;
+  });
+  return changed ? next : existing;
 }
 
 export function initializeJobPostings(

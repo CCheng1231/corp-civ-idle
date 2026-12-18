@@ -6,12 +6,13 @@ import {
   filterAndSortJobPostings,
   JOB_SITE_KIND_FILTER_LABELS,
   jobBoardFilterOptions,
-  openJobPostings,
+  openWorldPostings,
   sortJobPostingsByDistanceFromMainOffice,
   type JobBoardFilters,
 } from "../game/jobBoard";
 import { jobDefinitionForPosting } from "../game/jobs";
-import { formatNumber } from "../game/constants";
+import { formatContractPayout } from "../game/contractIntel";
+import { isPostingIntelSolid } from "../game/intelTrip";
 import {
   hexDistanceFromMainOfficeForState,
   jobSiteCoordForPosting,
@@ -48,7 +49,7 @@ export function MapJobFilterPanel({
 }: MapJobFilterPanelProps) {
   const options = jobBoardFilterOptions();
   const now = Date.now();
-  const allOpen = openJobPostings(state);
+  const allOpen = openWorldPostings(state);
   const visible = useMemo(() => {
     const filtered = filterAndSortJobPostings(allOpen, filters, "expires_soon");
     return sortJobPostingsByDistanceFromMainOffice(state, filtered);
@@ -243,7 +244,11 @@ export function MapJobFilterPanel({
                 const selected = posting.id === selectedPostingId;
                 const coached =
                   coachPostingId != null && posting.id === coachPostingId;
-                const payout = def.cashPerUnitHour;
+                const payout = formatContractPayout(
+                  posting,
+                  "compact",
+                  isPostingIntelSolid(state, posting.id),
+                );
                 const roleLabel =
                   def.locationType != null
                     ? JOB_SITE_KIND_FILTER_LABELS[def.locationType]
@@ -281,7 +286,7 @@ export function MapJobFilterPanel({
                             {roleLabel} · {towerLabel}
                           </span>
                           <span className="map-job-filter-row-meta-payout">
-                            T{def.tier} · ${formatNumber(payout)}/hr ·{" "}
+                            T{def.tier} · {payout} ·{" "}
                             {distanceHx} Hx · Exp{" "}
                             {formatTimerRemainingCompact(
                               state,

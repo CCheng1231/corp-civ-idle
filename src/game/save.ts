@@ -38,6 +38,7 @@ import { trimSecretaryJobReports } from "./logbook";
 import { applyOnlineDevRestrictions } from "../multiplayer/playerHq";
 import { structureUpgradeCostForTargetLevel } from "./structureBalance";
 import { mergeMissingJobPostings } from "./jobs";
+import { migrateIntelFields } from "./intelTrip";
 import { isLegacyStaticDefinitionId } from "./jobSites";
 import { seedProceduralJobWorld } from "./jobSlots";
 import {
@@ -673,6 +674,19 @@ function hasLegacyStaticJobs(parsed: LegacySave): boolean {
   );
 }
 
+function parseDeferredPoolPayouts(raw: unknown): GameState["deferredPoolPayouts"] {
+  if (!Array.isArray(raw)) return [];
+  const out: GameState["deferredPoolPayouts"] = [];
+  for (const row of raw) {
+    if (!row || typeof row !== "object") continue;
+    const postingId = (row as { postingId?: unknown }).postingId;
+    const cash = (row as { cash?: unknown }).cash;
+    if (typeof postingId !== "string" || typeof cash !== "number" || !(cash > 0)) continue;
+    out.push({ postingId, cash });
+  }
+  return out;
+}
+
 function migrateJobFields(
   parsed: LegacySave,
   now: number,
@@ -1110,6 +1124,8 @@ function normalizeSave(
       ? parsed.officeSwitchAvailableAt
       : merged.officeSwitchAvailableAt;
   Object.assign(merged, migrateJobFields(parsed, now));
+  Object.assign(merged, migrateIntelFields(parsed));
+  merged.deferredPoolPayouts = parseDeferredPoolPayouts(parsed.deferredPoolPayouts);
 
   const legacyOfficeSections = parsed.settings?.officeSiteSections as
     | Record<string, { structuresOpen?: boolean }>

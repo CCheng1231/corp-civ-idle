@@ -129,6 +129,21 @@
     min-height: 2.75rem;
   }
 
+  .secretary-view .secretary-intel-report-send.btn,
+  .logbook-view .logbook-back-intel.tab {
+    min-height: 0;
+    width: auto;
+    padding: 0.08rem 0.42rem;
+  }
+
+  .secretary-view .secretary-intel-deploy.btn {
+    min-height: 0;
+    width: auto;
+    padding: 0.1rem 0.42rem;
+    font-size: 0.62rem;
+    line-height: 1.15;
+  }
+
   .world-view .world-map-controls-compact .tab,
   .world-view .world-map-main-office {
     min-height: 1.35rem;
@@ -142,15 +157,45 @@
     .secretary-view.hub-synced-tab-view
     .secretary-job-work-tabs
     .tab,
+  .layout-mobile-nav
+    .logbook-view.hub-synced-tab-view
+    .secretary-desk-tabs
+    .tab,
+  .layout-mobile-nav
+    .secretary-view.hub-synced-tab-view
+    .secretary-job-reports-clear-link.tab,
   .app-shell.viewport-preview-mobile
     .secretary-view.hub-synced-tab-view
     .secretary-job-work-tabs
     .tab,
+  .app-shell.viewport-preview-mobile
+    .logbook-view.hub-synced-tab-view
+    .secretary-desk-tabs
+    .tab,
+  .app-shell.viewport-preview-mobile
+    .secretary-view.hub-synced-tab-view
+    .secretary-job-reports-clear-link.tab,
   html.viewport-preview-galaxy-s24
     .secretary-view.hub-synced-tab-view
     .secretary-job-work-tabs
-    .tab {
+    .tab,
+  html.viewport-preview-galaxy-s24
+    .logbook-view.hub-synced-tab-view
+    .secretary-desk-tabs
+    .tab,
+  html.viewport-preview-galaxy-s24
+    .secretary-view.hub-synced-tab-view
+    .secretary-job-reports-clear-link.tab {
     min-height: 0;
+  }
+
+  .layout-mobile-nav .secretary-view.hub-synced-tab-view .secretary-desk-tabs .tab,
+  .layout-mobile-nav .logbook-view.hub-synced-tab-view .secretary-desk-tabs .tab,
+  .app-shell.viewport-preview-mobile .secretary-view.hub-synced-tab-view .secretary-desk-tabs .tab,
+  .app-shell.viewport-preview-mobile .logbook-view.hub-synced-tab-view .secretary-desk-tabs .tab,
+  html.viewport-preview-galaxy-s24 .secretary-view.hub-synced-tab-view .secretary-desk-tabs .tab,
+  html.viewport-preview-galaxy-s24 .logbook-view.hub-synced-tab-view .secretary-desk-tabs .tab {
+    min-height: 1.45rem;
   }
 
   .layout-mobile-nav

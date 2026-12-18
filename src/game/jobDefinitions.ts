@@ -49,11 +49,53 @@ export function jobDefinitionById(
   throw new Error(`Unknown job definition ${id}`);
 }
 
+/** Used when a crew is still out after the posting was removed. */
+function closedContractDefinition(
+  engagement: {
+    definitionId: string;
+    majorHubId?: JobPosting["majorHubId"];
+    towerId?: JobPosting["towerId"];
+    commercialLotId?: JobPosting["commercialLotId"];
+  },
+): JobDefinition {
+  return {
+    id: engagement.definitionId,
+    tier: 1,
+    size: "small",
+    title: "Contract",
+    description: "",
+    durationSec: 3600,
+    expirationSec: 86_400,
+    cashPerUnitHour: 0,
+    unitHoursTotal: 1,
+    bonusPercent: 0,
+    minUnitTier: 1,
+    completionPayout: {},
+    majorHubId: engagement.majorHubId ?? undefined,
+    towerId: engagement.towerId ?? undefined,
+    commercialLotId: engagement.commercialLotId ?? undefined,
+  };
+}
+
 export function jobDefinitionForEngagement(
   state: { jobPostings: JobPosting[] },
-  engagement: { postingId: string; definitionId: string },
+  engagement: {
+    postingId: string;
+    definitionId: string;
+    majorHubId?: JobPosting["majorHubId"];
+    towerId?: JobPosting["towerId"];
+    commercialLotId?: JobPosting["commercialLotId"];
+  },
 ): JobDefinition {
   const byPosting = state.jobPostings.find((p) => p.id === engagement.postingId);
   if (byPosting) return jobDefinitionFromPosting(byPosting);
-  return jobDefinitionById(engagement.definitionId, state.jobPostings);
+  const byDef = state.jobPostings.find(
+    (p) => p.definitionId === engagement.definitionId,
+  );
+  if (byDef) return jobDefinitionFromPosting(byDef);
+  try {
+    return jobDefinitionById(engagement.definitionId, state.jobPostings);
+  } catch {
+    return closedContractDefinition(engagement);
+  }
 }

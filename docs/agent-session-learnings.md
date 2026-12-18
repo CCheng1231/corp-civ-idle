@@ -84,6 +84,66 @@ Living notes from Chris playtests and corrections. **Append after sessions** so 
 
 ---
 
+## Map contract cards and intel trips (2026-12-14)
+
+| Mistake | Do instead |
+|---------|------------|
+| Map **Send** jumps to Secretary → Job board | Stay on the world map and open the **Dispatch team** dialog there. |
+| Intel send list uses the contract’s **work-crew tier** and lists farming units | Intel trips list **intel** units only. Resource gathering, defense, support, and special units have **no INT**. |
+| Desktop device preview with touch emulation skips the S24 URL bar | A Windows/Mac platform is still a desktop preview. Show the phone frame and address bar. |
+| Map Jobs/zoom use a fixed offset **plus** panel padding | Measure the bottom nav and pin those controls to its real height. |
+| Thin/Workable rewrite the contract card | Card stays as it is until **Solid**. The band lives on the Intel report. |
+
+---
+
+## Contracts / intel planning (2026-12-11)
+
+| Mistake | Do instead |
+|---------|------------|
+| Treating the plan checklist as **one implementation epic** | Ship **vertical slices** A→I in [`contracts-implementation-phases.md`](contracts-implementation-phases.md); first playtest after **C/D**. |
+| Changing `JobPosting` + Firestore + Secretary UI in **one PR** | Offline intel loop first; RFP online after `sharedJobSlotSync.ts` path is stable. |
+| Tuning RFP bid constants before intel/Deploy feels good | Bands + Deploy + work pay first; bid placeholders stay in plan until playtest. |
+| Forgetting doc handoff after design sessions | Update `AGENTS.md`, spec md, run `node scripts/export-plan-docx.mjs` for Word. |
+
+---
+
+## Secretary intel desk (2026-12-15)
+
+| Mistake | Do instead |
+|---------|------------|
+| Finished crew rows live on the Intel report | That list is intel only. Finished jobs stay in **Job Log**. Show a crew note there only while the government tutorial asks the player to dismiss it. |
+| Job board, Open job log, and Clear all share one chip row | The desk is one bar: **Intel report**, **Job Log**, **Teams**. Clear all belongs with the report list. The Job board tab stays hidden until Chris asks for it. |
+| An empty government cue slot stays in the Job header | Hide an empty cue row. Otherwise Job Log sits higher than Intel report and Teams, and the bar jumps. |
+| Shift-size and “security covered” lines under Engage | Do not show those. Keep **Warning: This team does not have any security** when the crew has no defense and no police aura. |
+
+---
+
+## Secretary desk, work pay, and private scout (2026-12-16)
+
+| Mistake | Do instead |
+|---------|------------|
+| A short crew stays until the pool drains, or a larger crew finishes the pool faster | One shift, then they leave. Headcount above the one-shift crew is **not counted**. There is no diminishing-returns curve on time. |
+| Pay the crew when the shift ends or when they are recalled | Pay only when the **pool finishes**. Hours from an early leave stay on the bar and pay later if the contract is still open. Expiry drops that pay. |
+| Deploy is a large “Deploy Recommended” control with a “Can send” line | The word is **Deploy**. Small button, top-right of the expanded Solid report. |
+| Private scout is a text link under the intel reports | It is a segment on the desk bar, beside Log, same size as Intel report, Log, and Teams. It opens the dialog and does not switch the page. |
+| Native spinner arrows on crew counts | Use **−** and **+**. Hide the browser arrows. |
+| Teams count only job engagements | The heading counts every crew out: work, intel, and branch travel. Each row shows the composition. |
+| “Go to report”, “Home” beside Send, and a dense map contract card | Intel action is **Report**, same size as Send. No “Home” label. Title is largest, expiry is smaller, and tier, duration, pay, and bonus share one line. |
+
+---
+
+## Secretary private scout page and desk parity (2026-12-17)
+
+| Mistake | Do instead |
+|---------|------------|
+| Private scout as a modal | **Private scout** is a desk tab page: `PrivateScoutPanel` in `OfficeView`, same chrome as intel reports. |
+| Lower tier should not change job count visibly | Tier **−1** uses a stronger quantity multiplier than +0; show range on Expected. |
+| Clearing intel reports removes private finds from Private scout | `activePrivateScoutReports` ignores dismiss; only **expired** private postings drop off Active reports. |
+| Log and Intel report use different filter positions or flat text rows | Share `logbook-activity-toolbar` width/inset; log rows use the same **visible card** as `.secretary-job-report` (`0.88` panel on portrait). |
+| Clear all on intel with no warning | Confirm when `openIntelJobIds` still has open scouted postings; copy notes intel dismiss vs Private scout Active reports. |
+
+---
+
 ## How to update this file
 
 After a session where Chris corrects the agent twice on the same theme, add a row under the right section with date. Keep rows **actionable** (mistake → fix), not narrative.

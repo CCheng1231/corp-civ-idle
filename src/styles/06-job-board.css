@@ -89,6 +89,10 @@
   background: transparent;
 }
 
+.secretary-view.hub-synced-tab-view .job-board-embedded .job-board-list tbody td {
+  background: rgba(8, 12, 18, 0.32);
+}
+
 .secretary-view.hub-synced-tab-view .job-board-embedded .job-board-list th,
 .secretary-view.hub-synced-tab-view .job-board-embedded .job-board-list td {
   border-color: rgba(255, 255, 255, 0.1);
@@ -2347,6 +2351,14 @@ html:has(.app-shell.viewport-preview-mobile) .secretary-skill-screen.secretary-d
   font-size: 0.58rem;
   font-weight: 650;
   line-height: 1.15;
+}
+
+.secretary-view .secretary-team-crew {
+  display: block;
+  font-size: 0.54rem;
+  font-weight: 550;
+  line-height: 1.25;
+  color: var(--text);
 }
 
 .secretary-view .tab-hero-main .tab-compact-queue .secretary-team-row .queue-status {

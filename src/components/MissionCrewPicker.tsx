@@ -1,9 +1,13 @@
 import { type Dispatch } from "react";
 import { rosterAt } from "../game/constants";
 import { jobDefinitionForPosting, postingById } from "../game/jobs";
-import { requiredMinUnitTierForJob } from "../game/jobUnitTier";
+import {
+  requiredMinUnitTierForJob,
+  unitAllowedOnWorkCrew,
+} from "../game/jobUnitTier";
 import { RECRUITMENT_UNITS } from "../game/recruitmentData";
 import type {
+  ContractorCategoryId,
   GameAction,
   GameState,
   JobDefinition,
@@ -23,6 +27,8 @@ interface MissionCrewPickerProps {
   onChange: (next: UnitAssignment) => void;
   compactLayout?: boolean;
   coachQtyAnchorUnitId?: UnitId;
+  /** When set, only this roster category is listed. Intel trips use `intel`. */
+  category?: ContractorCategoryId;
 }
 
 export function MissionCrewPicker({
@@ -35,14 +41,16 @@ export function MissionCrewPicker({
   onChange,
   compactLayout,
   coachQtyAnchorUnitId,
+  category,
 }: MissionCrewPickerProps) {
   const minUnitTier = requiredMinUnitTierForJob(job);
-  const units = RECRUITMENT_UNITS.filter(
-    (unit) =>
-      unit.id !== "branch_manager" &&
-      unit.tier >= minUnitTier &&
-      (roster[unit.id] ?? 0) > 0,
-  );
+  const units = RECRUITMENT_UNITS.filter((unit) => {
+    if ((roster[unit.id] ?? 0) <= 0) return false;
+    if (category != null) {
+      return unit.category === category && unit.tier >= minUnitTier;
+    }
+    return unitAllowedOnWorkCrew(unit, minUnitTier);
+  });
 
   function openRecruitment(unitId: UnitId) {
     dispatch({
@@ -53,12 +61,19 @@ export function MissionCrewPicker({
   }
 
   if (units.length === 0) {
-    return (
-      <p className="muted mission-crew-empty">
-        No units available at this office — recruit staff or wait for crews to
-        return.
-      </p>
+    const staffHere = RECRUITMENT_UNITS.some(
+      (unit) =>
+        unit.id !== "branch_manager" &&
+        (category == null || unit.category === category) &&
+        (roster[unit.id] ?? 0) > 0,
     );
+    const emptyCopy =
+      category === "intel"
+        ? "No intel units at this office — recruit scouts or wait for them to return."
+        : staffHere && minUnitTier > 1
+          ? `This contract needs tier ${minUnitTier} units. This office only has lower tiers.`
+          : "No units available at this office — recruit staff or wait for crews to return.";
+    return <p className="muted mission-crew-empty">{emptyCopy}</p>;
   }
 
   return (

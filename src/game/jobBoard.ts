@@ -1,3 +1,4 @@
+import { visiblePayoutSortRate } from "./contractIntel";
 import {
   LOCATION_TYPE_LABELS,
   JOB_SIZE_LABELS,
@@ -158,11 +159,17 @@ export function openJobPostings(state: GameState): JobPosting[] {
   return state.jobPostings.filter((posting) => posting.status === "open");
 }
 
+/** Shared map contracts. Private scout finds stay off this list. */
+export function openWorldPostings(state: GameState): JobPosting[] {
+  return openJobPostings(state).filter((posting) => posting.board !== "private");
+}
+
 export function filterAndSortJobPostings(
   postings: JobPosting[],
   filters: JobBoardFilters,
   sort: JobBoardSort,
   now = Date.now(),
+  revealed?: (postingId: string) => boolean,
 ): JobPosting[] {
   const filtered = postings.filter((posting) => {
     let def;
@@ -216,9 +223,15 @@ export function filterAndSortJobPostings(
       case "expires_late":
         return b.expiresAt - a.expiresAt;
       case "payout_high":
-        return defB.cashPerUnitHour - defA.cashPerUnitHour;
+        return (
+          visiblePayoutSortRate(b, revealed?.(b.id)) -
+          visiblePayoutSortRate(a, revealed?.(a.id))
+        );
       case "payout_low":
-        return defA.cashPerUnitHour - defB.cashPerUnitHour;
+        return (
+          visiblePayoutSortRate(a, revealed?.(a.id)) -
+          visiblePayoutSortRate(b, revealed?.(b.id))
+        );
       case "duration_short":
         return defA.durationSec - defB.durationSec;
       case "duration_long":

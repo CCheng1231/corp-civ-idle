@@ -17,7 +17,7 @@ import type {
   JobPosting,
   ResourceCost,
 } from "./types";
-import { scheduleTimerAt, timerHasElapsed } from "./timers";
+import { ignoreTimers, scheduleTimerAt, timerHasElapsed } from "./timers";
 import {
   jobWorkDurationMsForEngagement,
   teamLeadJobIncomeMult,
@@ -87,6 +87,33 @@ function applyEffectiveWork(
   return { posting: next, effectiveHours, earnedCash };
 }
 
+/**
+ * Work rate for a crew. Linear up to the crew that finishes the pool in one
+ * shift. Anyone past that size is not counted.
+ */
+export function effectiveWorkCrew(headcount: number, oneShiftCrew: number): number {
+  if (headcount <= 0 || oneShiftCrew <= 0) return 0;
+  return Math.min(headcount, oneShiftCrew);
+}
+
+/**
+ * Time on site, never past the shift end. Dev "ignore timers" still grants
+ * one full shift, then the crew leaves if the pool is not done.
+ */
+function accrualWindowMs(
+  state: GameState,
+  engagement: JobEngagement,
+  accrueUntilMs: number,
+  shiftMs: number,
+): number {
+  const accrueUntil = Math.min(accrueUntilMs, engagement.endsAt);
+  const wallMs = Math.max(0, accrueUntil - engagement.lastAccruedAt);
+  if (!ignoreTimers(state)) return wallMs;
+  const workedMs = Math.max(0, engagement.lastAccruedAt - engagement.startedAt);
+  const skippedMs = Math.max(0, shiftMs - workedMs);
+  return Math.max(wallMs, skippedMs);
+}
+
 function accrueEngagementThrough(
   state: GameState,
   engagementId: string,
@@ -104,14 +131,21 @@ function accrueEngagementThrough(
   if (postingIdx < 0) return next;
   if (next.jobPostings[postingIdx].status !== "open") return next;
 
-  const accrueUntil = Math.min(accrueUntilMs, engagement.endsAt);
-  const deltaMs = Math.max(0, accrueUntil - engagement.lastAccruedAt);
+  const def = jobDefinitionForEngagement(next, engagement);
+  const shiftMs = jobWorkDurationMsForEngagement(
+    next,
+    def.durationSec,
+    engagement,
+  );
+  const deltaMs = accrualWindowMs(next, engagement, accrueUntilMs, shiftMs);
   if (deltaMs <= 0) return next;
 
-  const def = jobDefinitionForEngagement(next, engagement);
   const deltaHours = deltaMs / 3_600_000;
+  const shiftHours = Math.max(def.durationSec, 1) / 3600;
+  const oneShiftCrew = Math.max(1, def.unitHoursTotal / shiftHours);
   let offeredUnitHours =
-    totalAssigned(engagement.crewAssigned) * deltaHours;
+    effectiveWorkCrew(totalAssigned(engagement.crewAssigned), oneShiftCrew) *
+    deltaHours;
   if (engagement.teamLeadSecretaryId) {
     offeredUnitHours *= teamLeadUnitHoursMult(
       next,
@@ -133,7 +167,7 @@ function accrueEngagementThrough(
     const earnedCash = effectiveHours * def.cashPerUnitHour * incomeMult;
     next.jobEngagements[engIdx] = {
       ...engagement,
-      lastAccruedAt: accrueUntil,
+      lastAccruedAt: engagement.lastAccruedAt + deltaMs,
       earnedSoFar: engagement.earnedSoFar + earnedCash,
       unitHoursApplied: engagement.unitHoursApplied + effectiveHours,
       pendingSyncUnitHours:
@@ -154,7 +188,7 @@ function accrueEngagementThrough(
     : 1;
   next.jobEngagements[engIdx] = {
     ...engagement,
-    lastAccruedAt: accrueUntil,
+    lastAccruedAt: engagement.lastAccruedAt + deltaMs,
     earnedSoFar: engagement.earnedSoFar + work.earnedCash * incomeMult,
     unitHoursApplied: engagement.unitHoursApplied + work.effectiveHours,
   };
@@ -448,6 +482,32 @@ function finalizeCompletedPosting(
     );
   }
 
+  const owed = (next.deferredPoolPayouts ?? []).filter(
+    (row) => row.postingId === postingId,
+  );
+  const owedCash = owed.reduce((sum, row) => sum + row.cash, 0);
+  if (owedCash > 0) {
+    let pay = owedCash;
+    if (related.length === 0) pay += bonusCash * share;
+    next.resources.cash += pay;
+    next.deferredPoolPayouts = (next.deferredPoolPayouts ?? []).filter(
+      (row) => row.postingId !== postingId,
+    );
+    next = appendActivityLogs(
+      next,
+      [
+        {
+          category: "job_complete",
+          summary: `Paid: ${def.title}`,
+          officeId: related[0]?.officeId,
+          gained: jobPayoutGained(pay),
+          impacts: ["Pool finished"],
+        },
+      ],
+      now,
+    );
+  }
+
   next.completedProjects += 1;
   if (!isOnlineMode(next)) {
     next = applyOfflinePolicePostingCharge(next, posting, def, now);
@@ -572,7 +632,11 @@ function processJobEngagementsPass(
     }
 
     const stillActive = next.jobEngagements.find((e) => e.id === working.id);
-    if (stillActive && shiftHasEnded(next, stillActive, now)) {
+    if (
+      stillActive &&
+      postingAfter?.status === "open" &&
+      shiftHasEnded(next, stillActive, now)
+    ) {
       shiftEndedEngagementIds.push(stillActive.id);
     }
   }
@@ -658,10 +722,18 @@ function settleShiftEndedEngagement(
 
   const current = next.jobEngagements[idx];
   const def = jobDefinitionForEngagement(next, current);
-  const payout = current.earnedSoFar;
-  const gained = jobPayoutGained(payout);
-  next.resources.cash += payout;
+  const earned = current.earnedSoFar;
   next.jobEngagements[idx] = { ...current, earnedSoFar: 0 };
+  if (earned > 0) {
+    next = {
+      ...next,
+      deferredPoolPayouts: [
+        ...(next.deferredPoolPayouts ?? []),
+        { postingId: current.postingId, cash: earned },
+      ],
+    };
+  }
+  const gained = {};
   const attrition = applySecurityAttritionForEngagement(
     next,
     engagementId,
@@ -680,7 +752,7 @@ function settleShiftEndedEngagement(
       category: "job_complete",
       summary: `Shift complete: ${def.title}`,
       impacts: [
-        "Full shift payout",
+        "Shift ended before the pool finished",
         "Crew heading home",
         ...attrition.quitImpacts,
       ],
@@ -719,10 +791,26 @@ export function settleCancelledEngagement(
 
   const current = next.jobEngagements[idx];
   const def = jobDefinitionForEngagement(next, current);
-  const payout = current.earnedSoFar * 0.5;
-  const gained = jobPayoutGained(payout);
-  next.resources.cash += payout;
+  const earned = current.earnedSoFar;
   next.jobEngagements[idx] = { ...current, earnedSoFar: 0 };
+  if (reason === "early_cancel" && earned > 0) {
+    next = {
+      ...next,
+      deferredPoolPayouts: [
+        ...(next.deferredPoolPayouts ?? []),
+        { postingId: current.postingId, cash: earned },
+      ],
+    };
+  }
+  if (reason === "posting_expired") {
+    next = {
+      ...next,
+      deferredPoolPayouts: (next.deferredPoolPayouts ?? []).filter(
+        (row) => row.postingId !== current.postingId,
+      ),
+    };
+  }
+  const gained = {};
   const attrition = applySecurityAttritionForEngagement(
     next,
     engagementId,
@@ -744,7 +832,9 @@ export function settleCancelledEngagement(
           ? `Withdrawn from ${def.title} (posting expired)`
           : `Withdrawn from ${def.title} (early)`,
       impacts: [
-        "Paid 50% of earned shift pay",
+        reason === "posting_expired"
+          ? "No pay — the pool did not finish"
+          : "No pay until the pool finishes",
         "Crew heading home",
         ...attrition.quitImpacts,
       ],

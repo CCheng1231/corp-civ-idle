@@ -1,8 +1,20 @@
 import { useEffect, useState } from "react";
 
-/** Mouse/trackpad desktop browser — not a phone's touch-first viewport. */
+/**
+ * Desktop OS, including a desktop browser with touch / device emulation on.
+ * A real phone reports a mobile platform, so Settings → Mobile there stays
+ * full-screen instead of nesting the S24 frame.
+ */
+function isDesktopOsPlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const platform = navigator.platform ?? "";
+  return /Win|Mac|Linux x86_64|Linux i686/i.test(platform);
+}
+
+/** Desktop browser — not a phone's touch-first viewport. */
 export function isDesktopBrowserEnvironment(): boolean {
   if (typeof window === "undefined") return true;
+  if (isDesktopOsPlatform()) return true;
   return window.matchMedia("(any-pointer: fine)").matches;
 }
 

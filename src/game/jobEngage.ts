@@ -14,7 +14,13 @@ import { govEngageLockActive, govGrowthJobTutorialEngage } from "./govProgram";
 import { resolveOfficeLocation } from "./officeSelection";
 import { applyTeamLeadTravelSupplyCost } from "./secretaryEffects";
 import { canAssignTeamLead } from "./secretaryTeamLead";
-import type { GameState, JobEngagement, SecretaryId, UnitAssignment } from "./types";
+import type {
+  GameState,
+  JobEngagement,
+  JobPosting,
+  SecretaryId,
+  UnitAssignment,
+} from "./types";
 import { formatTimerRemaining, scheduleTimerAt } from "./timers";
 import {
   activeEngagementCount,
@@ -25,7 +31,7 @@ import {
   postingById,
 } from "./jobCatalog";
 import { isOnlineMode } from "../multiplayer/playerHq";
-import { settleCancelledEngagement } from "./jobEngagementSim";
+import { effectiveWorkCrew, settleCancelledEngagement } from "./jobEngagementSim";
 
 export function cancelJobEngagement(
   state: GameState,
@@ -117,6 +123,41 @@ export function engageJobPosting(
   return next;
 }
 
+function poolTimeLabel(
+  state: GameState,
+  engagement: JobEngagement,
+  posting: JobPosting | undefined,
+  now: number,
+): string {
+  if (!posting) return "On site";
+  let hoursLeft = 0;
+  try {
+    const def = jobDefinitionForPosting(posting);
+    const shiftHours = Math.max(def.durationSec, 1) / 3600;
+    const oneShiftCrew = Math.max(1, def.unitHoursTotal / shiftHours);
+    const crew = effectiveWorkCrew(
+      totalAssigned(engagement.crewAssigned),
+      oneShiftCrew,
+    );
+    const remaining = Math.max(
+      0,
+      def.unitHoursTotal - (posting.unitHoursCompleted ?? 0),
+    );
+    hoursLeft = crew > 0 ? remaining / crew : 0;
+  } catch {
+    return "On site";
+  }
+  const poolAt =
+    hoursLeft > 0 ? now + hoursLeft * 3_600_000 : engagement.endsAt;
+  const leavesAt = Math.min(
+    engagement.endsAt > 0 ? engagement.endsAt : poolAt,
+    poolAt,
+  );
+  if (leavesAt <= now) return "On site · finishing";
+  const kind = leavesAt < engagement.endsAt ? "pool" : "shift";
+  return `On site · ${kind} ${formatTimerRemaining(state, leavesAt, now)}`;
+}
+
 /** Short status line for Secretary / map overlays. */
 export function engagementStatusLabel(
   state: GameState,
@@ -137,7 +178,7 @@ export function engagementStatusLabel(
   ) {
     return "On site · settling payout…";
   }
-  return `On site · shift ${formatTimerRemaining(state, engagement.endsAt, now)}`;
+  return poolTimeLabel(state, engagement, posting, now);
 }
 
 export function validateEngagementAssignment(

@@ -32,16 +32,31 @@ export const LOG_CATEGORY_LABELS: Record<LogCategory, string> = {
   secretary: "Secretary",
 };
 
+/** Build, upgrade, sell, and hire rows stay on their own tabs. */
+export const LOG_HIDDEN_CATEGORIES: readonly LogCategory[] = [
+  "structure_upgrade",
+  "structure_complete",
+  "structure_cancel",
+  "structure_sell",
+  "recruit",
+  "recruit_cancel",
+];
+
+export function isVisibleLogEntry(
+  entry: Pick<LogEntry, "category"> & { summary?: string },
+): boolean {
+  if (LOG_HIDDEN_CATEGORIES.includes(entry.category)) return false;
+  if (entry.category === "job_engage") return false;
+  const summary = entry.summary ?? "";
+  if (/^Shift complete:/i.test(summary) || /^Job completed:/i.test(summary)) {
+    return false;
+  }
+  return true;
+}
+
 export const LOG_FILTER_GROUPS: { id: string; label: string; categories: LogCategory[] }[] = [
   { id: "all", label: "All", categories: [] },
-  {
-    id: "upgrades",
-    label: "Upgrades",
-    categories: ["structure_upgrade", "structure_complete", "structure_cancel"],
-  },
-  { id: "sells", label: "Sells", categories: ["structure_sell"] },
   { id: "research", label: "Research", categories: ["research", "research_complete", "research_cancel"] },
-  { id: "recruit", label: "Recruitment", categories: ["recruit", "recruit_cancel"] },
   {
     id: "staff",
     label: "Staff travel",
@@ -57,7 +72,7 @@ export const LOG_FILTER_GROUPS: { id: string; label: string; categories: LogCate
   {
     id: "cancels",
     label: "Cancels",
-    categories: ["structure_cancel", "research_cancel", "recruit_cancel", "job_cancel"],
+    categories: ["research_cancel", "job_cancel"],
   },
 ];
 
@@ -225,6 +240,172 @@ export function formatLogTimeCellParts(at: number): { date: string; time: string
   };
 }
 
+const JOB_SUMMARY_RULES: { pattern: RegExp; kicker: string }[] = [
+  { pattern: /^Crew returned from (.+)$/i, kicker: "Crew returned" },
+  { pattern: /^Recalled from (.+) \(before arrival\)$/i, kicker: "Recalled before arrival" },
+  { pattern: /^Withdrawn from (.+) \(early\)$/i, kicker: "Withdrawn early" },
+  { pattern: /^Withdrawn from (.+) \(posting expired\)$/i, kicker: "Posting expired" },
+  { pattern: /^Job completed: (.+)$/i, kicker: "Job complete" },
+  { pattern: /^Shift complete: (.+)$/i, kicker: "Shift complete" },
+  { pattern: /^Engaged: (.+)$/i, kicker: "Deployed" },
+  { pattern: /^Intel en route: (.+)$/i, kicker: "Intel en route" },
+  { pattern: /^Intel recalled: (.+)$/i, kicker: "Intel recalled" },
+  { pattern: /^Intel report: (.+)$/i, kicker: "Intel report" },
+];
+
+function splitJobSummary(summary: string): { kicker: string; title: string } | null {
+  for (const rule of JOB_SUMMARY_RULES) {
+    const title = summary.match(rule.pattern)?.[1]?.trim();
+    if (title) return { kicker: rule.kicker, title };
+  }
+  return null;
+}
+
+function isCrewImpact(line: string): boolean {
+  return /^\d+\s*×\s+\S/.test(line.trim());
+}
+
+function cashGained(entry: LogEntry, activityLog?: LogEntry[]): number | null {
+  const sources = [entry];
+  if (activityLog) {
+    const payout = relatedJobPayoutLog(activityLog, entry);
+    if (payout) sources.push(payout);
+  }
+  for (const source of sources) {
+    const cash = source.gained?.cash;
+    if (cash != null && cash > 0) return cash;
+  }
+  return null;
+}
+
+function quitNote(impacts: string[] | undefined): string | null {
+  if (!impacts?.length) return null;
+  const quits = impacts.map((line) => line.trim()).filter((line) => /quit/i.test(line));
+  return quits.length > 0 ? quits.join(", ") : null;
+}
+
+function shiftHoursLabel(impacts: string[] | undefined): string | null {
+  const line = impacts?.find((item) => /shift ~/i.test(item));
+  const hours = line?.match(/~\s*(\d+)\s*hr/i)?.[1];
+  return hours ? `~${hours} hr shift` : null;
+}
+
+function hexLabel(impacts: string[] | undefined): string | null {
+  const line = impacts?.find((item) => /\bhex\b/i.test(item));
+  const hex = line?.match(/(\d+)\s*hex/i)?.[1];
+  return hex ? `${hex} hex` : null;
+}
+
+/** Deploy row for this contract, at or before the entry. */
+function relatedEngageLog(
+  activityLog: LogEntry[] | undefined,
+  entry: LogEntry,
+  title: string,
+): LogEntry | null {
+  if (!activityLog) return /^Engaged: /i.test(entry.summary) ? entry : null;
+  let best: LogEntry | null = /^Engaged: /i.test(entry.summary) ? entry : null;
+  for (const other of activityLog) {
+    if (!/^Engaged: /i.test(other.summary)) continue;
+    if (splitJobSummary(other.summary)?.title !== title) continue;
+    if (other.at > entry.at) continue;
+    if (!best || other.at > best.at) best = other;
+  }
+  return best;
+}
+
+export interface LogEntryFact {
+  text: string;
+  emphasis?: "cash";
+}
+
+export interface LogEntryCard {
+  /** Status when the subject is a separate line, e.g. "Crew returned". */
+  kicker: string | null;
+  title: string;
+  /** Shown on the closed row. */
+  facts: LogEntryFact[];
+  /** Shown after the row slides open. */
+  details?: string[];
+}
+
+/** Player-facing log row: job name, payout, crew, and office — not a category chip. */
+export function logEntryCard(
+  entry: LogEntry,
+  activityLog?: LogEntry[],
+  state?: GameState,
+): LogEntryCard {
+  const site = entry.officeId ? officeLabel(entry.officeId, state) : "";
+  const job = splitJobSummary(entry.summary);
+  if (job) {
+    const facts: LogEntryFact[] = [];
+    const cash = cashGained(entry, activityLog);
+    if (cash != null) {
+      facts.push({ text: `$${formatNumber(cash)}`, emphasis: "cash" });
+    }
+    const engage = relatedEngageLog(activityLog, entry, job.title);
+    const isDeploy = /^Engaged: /i.test(entry.summary);
+    const hours = shiftHoursLabel(engage?.impacts ?? entry.impacts);
+    if (hours) facts.push({ text: hours });
+    if (isDeploy) {
+      const hex = hexLabel(entry.impacts);
+      if (hex) facts.push({ text: hex });
+    }
+    if (isDeploy && entry.spent?.supply) {
+      facts.push({ text: `Supply ${formatNumber(entry.spent.supply)}` });
+    }
+    const crew = entry.impacts?.find((line) => isCrewImpact(line));
+    if (crew) facts.push({ text: crew.trim() });
+    const quit = quitNote(entry.impacts);
+    if (quit) facts.push({ text: quit });
+    return {
+      kicker: site ? `${job.kicker} · ${site}` : job.kicker,
+      title: job.title,
+      facts,
+    };
+  }
+
+  const scoutDone = entry.summary.match(/^Private scout: (.+?) · (\d+) contracts$/i);
+  if (scoutDone) {
+    const departure = relatedScoutDeparture(activityLog, entry, scoutDone[1]);
+    const trip = scoutTripParts(entry, departure);
+    return {
+      kicker: null,
+      title: `Private scout · ${scoutDone[1]}`,
+      facts: [
+        {
+          text: [`${scoutDone[2]} contracts`, trip.hours].filter(Boolean).join(" · "),
+        },
+      ],
+      details: [
+        ...(trip.crew ? trip.crew.split(", ") : []),
+        ...(trip.target ? [`Target ${trip.target}`] : []),
+      ],
+    };
+  }
+  const scoutOut = entry.summary.match(/^Private scout en route: (.+?) · (\d+h)$/i);
+  if (scoutOut) {
+    const rest = scoutTripFacts(entry).filter((line) => line !== scoutOut[2]);
+    return {
+      kicker: null,
+      title: `Private scout · ${scoutOut[1]}`,
+      facts: [{ text: [`En route · ${scoutOut[2]}`, ...rest].join(" · ") }],
+    };
+  }
+
+  const facts: LogEntryFact[] = [];
+  const gained = formatLogCostCell(entry.gained);
+  const spent = formatLogCostCell(entry.spent);
+  if (gained !== "—") {
+    facts.push({
+      text: gained,
+      emphasis: entry.gained?.cash ? "cash" : undefined,
+    });
+  }
+  if (spent !== "—") facts.push({ text: `Spent ${spent}` });
+  if (site && !entry.summary.includes(site)) facts.push({ text: site });
+  return { kicker: null, title: logEntryHeadline(entry), facts };
+}
+
 /** Compact player-facing headline for log list rows. */
 export function logEntryHeadline(entry: LogEntry): string {
   if (/^Crew returned from /i.test(entry.summary)) {
@@ -256,6 +437,41 @@ export function logEntryHeadline(entry: LogEntry): string {
     return entry.summary.slice(0, colon + 1).trim();
   }
   return `${entry.summary.slice(0, 42).trim()}…`;
+}
+
+function scoutTripParts(
+  entry: LogEntry,
+  earlier?: LogEntry | null,
+): { hours?: string; crew?: string; target?: string } {
+  const impacts = [...(earlier?.impacts ?? []), ...(entry.impacts ?? [])];
+  const hours =
+    impacts.find((line) => /^\d+h$/.test(line.trim())) ??
+    entry.summary.match(/· (\d+h)$/)?.[1] ??
+    earlier?.summary.match(/· (\d+h)$/)?.[1];
+  const crew = impacts.find((line) => line.includes("×"));
+  const target = impacts.find((line) => line.startsWith("Target "))?.replace(/^Target /, "");
+  return { hours, crew, target };
+}
+
+function scoutTripFacts(entry: LogEntry, earlier?: LogEntry | null): string[] {
+  const trip = scoutTripParts(entry, earlier);
+  return [trip.hours, trip.crew, trip.target].filter((line): line is string => Boolean(line));
+}
+
+function relatedScoutDeparture(
+  activityLog: LogEntry[] | undefined,
+  entry: LogEntry,
+  region: string,
+): LogEntry | null {
+  let best: LogEntry | null = null;
+  for (const row of activityLog ?? []) {
+    if (row.at > entry.at) continue;
+    if (entry.officeId && row.officeId && row.officeId !== entry.officeId) continue;
+    const match = row.summary.match(/^Private scout en route: (.+?) · \d+h$/i);
+    if (!match || match[1] !== region) continue;
+    if (!best || row.at > best.at) best = row;
+  }
+  return best;
 }
 
 function jobTitleFromReturnLog(summary: string): string | null {

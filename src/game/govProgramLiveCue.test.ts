@@ -71,7 +71,7 @@ describe("gov program live cue", () => {
       },
     };
     expect(govProgramLiveCue(state, "job")?.title).toBe("Orientation charter");
-    expect(govProgramLiveCue(state, "world")).toBeNull();
+    expect(govProgramLiveCue(state, "world")?.title).toBe("Orientation charter");
     expect(govProgramLiveCue(state, "operations")).toBeNull();
   });
 });

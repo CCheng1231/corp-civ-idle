@@ -1,6 +1,16 @@
 import { unitDefinition } from "./unitEffects";
 import type { JobDefinition, UnitAssignment, UnitId } from "./types";
 
+/** Work units must meet the contract tier. Security can be a lower tier. Intel stays off the work crew. */
+export function unitAllowedOnWorkCrew(
+  unit: { id: string; category: string; tier: number },
+  minUnitTier: number,
+): boolean {
+  if (unit.id === "branch_manager" || unit.category === "intel") return false;
+  if (unit.category === "defense") return true;
+  return unit.tier >= minUnitTier;
+}
+
 /** Lowest unit tier allowed on this job (tier 2 jobs require tier 2+). */
 export function requiredMinUnitTierForJob(
   def: Pick<JobDefinition, "minUnitTier" | "tier">,
@@ -25,7 +35,7 @@ export function pruneAssignmentForJob(
     const unitId = key as UnitId;
     try {
       const unit = unitDefinition(unitId);
-      if (unit.tier < minUnitTier) continue;
+      if (!unitAllowedOnWorkCrew(unit, minUnitTier)) continue;
       next[unitId] = count;
     } catch {
       /* drop unknown units */

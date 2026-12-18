@@ -111,11 +111,12 @@ export function jobSiteRegionForDefinition(def: JobDefinition): MapRegion {
 export function jobSiteRegionForPosting(
   posting: Pick<
     JobPosting,
-    "towerId" | "majorHubId" | "commercialLotId"
+    "towerId" | "majorHubId" | "commercialLotId" | "region"
   >,
   def: JobDefinition,
   settings?: GameSettings,
 ): MapRegion {
+  if (posting.region) return posting.region;
   if (posting.commercialLotId) {
     return commercialLotById(posting.commercialLotId).region;
   }
